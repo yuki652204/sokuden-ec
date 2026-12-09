@@ -6,10 +6,10 @@
 	justify-content: center;
 	min-height: $space-unit * 5; // 40px
 	padding: $space-unit $gutter-sp; // 8px 16px
-	background-color: $color-text;
-	color: $color-bg;
+	background-color: $color-bg-inverse;
+	color: $color-text-inverse;
 	font-size: $font-size-base;
-	line-height: 1.4;
+	line-height: $line-height-tight;
 	text-align: center;
 
 	&__text {
