@@ -1,0 +1,22 @@
+@use '../tokens' as *;
+
+.demo-banner {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: $space-unit * 5; // 40px
+	padding: $space-unit $gutter-sp; // 8px 16px
+	background-color: $color-text;
+	color: $color-bg;
+	font-size: $font-size-base;
+	line-height: 1.4;
+	text-align: center;
+
+	&__text {
+		margin: 0;
+	}
+
+	&__phrase {
+		display: inline-block;
+	}
+}
