@@ -1,4 +1,6 @@
 ---
+import '../styles/base.scss';
+import '../styles/demo-banner.scss';
 ---
 
 <html lang="en">
@@ -8,9 +10,15 @@
 		<link rel="icon" href="/favicon.ico" />
 		<meta name="viewport" content="width=device-width" />
 		<meta name="generator" content={Astro.generator} />
+		<meta name="robots" content="noindex, nofollow" />
 		<title>Astro</title>
 	</head>
 	<body>
+		<div class="demo-banner" role="note">
+			<p class="demo-banner__text">
+				<span class="demo-banner__phrase">このサイトはポートフォリオ用のデモです。</span><span class="demo-banner__phrase">実際の販売・決済は行っていません。</span>
+			</p>
+		</div>
 		<h1>Astro</h1>
 	</body>
 </html>
