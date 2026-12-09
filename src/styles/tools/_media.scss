@@ -1,0 +1,8 @@
+@use '../tokens' as *;
+
+// PC 幅（$bp-pc 以上）にだけ当てるスタイル
+@mixin pc {
+	@media (min-width: $bp-pc) {
+		@content;
+	}
+}
