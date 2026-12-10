@@ -7,6 +7,8 @@
 // カート・メニューの押せる範囲（44px）と見た目の差の半分
 $cart-hit-inset: ($tap-target-min - $header-cart-icon-size) * 0.5;
 $menu-hit-inset: ($tap-target-min - $header-menu-width) * 0.5;
+// メニューの線の中心どうしの距離（×の形にするとき、上と下の線を中央へ動かす量）
+$menu-line-pitch: $header-menu-line-gap + $icon-stroke-width;
 
 .site-header {
 	position: relative; // SP のメニューをヘッダーの下に重ねる基準
@@ -157,6 +159,24 @@ $menu-hit-inset: ($tap-target-min - $header-menu-width) * 0.5;
 		height: $icon-stroke-width;
 		border-radius: $icon-stroke-width;
 		background-color: currentColor;
+		transition:
+			transform $motion-duration-menu-icon,
+			opacity $motion-duration-menu-icon;
+	}
+
+	// メニューを開いている間は、三本線を×の形にする（上と下の線を中央へ寄せて傾け、中の線を消す）
+	&__menu-button[aria-expanded='true'] &__menu-line {
+		&:nth-child(1) {
+			transform: translateY($menu-line-pitch) rotate($menu-close-angle);
+		}
+
+		&:nth-child(2) {
+			opacity: $opacity-hidden;
+		}
+
+		&:nth-child(3) {
+			transform: translateY(-$menu-line-pitch) rotate(-$menu-close-angle);
+		}
 	}
 
 	// SP のメニュー（ボタンで開く）。ヘッダーのすぐ下に、ページの中身に重ねて出す

@@ -153,3 +153,8 @@ $motion-duration-reduced: 0.01ms; // 「動きを減らす」設定のときの�
 // レイアウト・重なり（PR #16。直書きをトークンにしただけで、値は前と同じ）
 $page-min-height: 100vh; // ページの最低の高さ（中身が短くてもフッターを画面の下に置く）
 $z-index-rank-badge: 1; // 順位の三角（商品の画像の上）
+
+// 商品詳細（PR #17）
+$menu-close-angle: 45deg; // メニューを開いている間の×の線の傾き
+$motion-duration-menu-icon: 0.2s; // 三本線 ⇄ ×の切り替え（「動きを減らす」設定では止まる）
+$opacity-hidden: 0; // 見えなくする（×の形のときの中の線）

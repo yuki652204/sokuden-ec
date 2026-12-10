@@ -77,11 +77,23 @@ test.describe('キーボード操作', () => {
 		await expect(button).toHaveAttribute('aria-controls', 'site-header-menu');
 		await expect(menu).toBeHidden();
 
+		// 閉じている間は三本線、開いている間は×の形（上と下の線が ±45° に傾き、中の線が消える）
+		const lineShape = () =>
+			page.locator('.site-header__menu-line').evaluateAll((lines) =>
+				lines.map((l) => {
+					const s = getComputedStyle(l);
+					const m = new DOMMatrix(s.transform);
+					return `${Math.round((Math.atan2(m.b, m.a) * 180) / Math.PI)}deg/${s.opacity}`;
+				}),
+			);
+		await expect.poll(lineShape).toEqual(['0deg/1', '0deg/1', '0deg/1']);
+
 		await button.focus();
 		await page.keyboard.press('Enter');
 		await expect(button).toHaveAttribute('aria-expanded', 'true');
 		await expect(menu).toBeVisible();
 		await expect(menu.getByRole('link', { name: 'ホーム' })).toBeFocused();
+		await expect.poll(lineShape).toEqual(['45deg/1', '0deg/0', '-45deg/1']);
 
 		// メニューの中を Tab で進める
 		await page.keyboard.press('Tab');
@@ -91,6 +103,7 @@ test.describe('キーボード操作', () => {
 		await expect(button).toHaveAttribute('aria-expanded', 'false');
 		await expect(menu).toBeHidden();
 		await expect(button).toBeFocused();
+		await expect.poll(lineShape).toEqual(['0deg/1', '0deg/1', '0deg/1']);
 
 		// Space でも開閉できる
 		await page.keyboard.press('Space');
