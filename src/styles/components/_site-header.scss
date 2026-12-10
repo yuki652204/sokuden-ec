@@ -13,7 +13,7 @@
 		justify-content: space-between;
 		// ヘッダーは横幅いっぱい（本文の $content-max-width には合わせない）
 		height: $header-height-sp;
-		padding-inline: $gutter-sp;
+		padding-inline: $gutter-header-sp;
 
 		@include lg {
 			height: $header-height-pc;
@@ -67,7 +67,7 @@
 	&__sp {
 		display: flex;
 		align-items: center;
-		gap: $space-unit * 4;
+		gap: $header-sp-actions-gap;
 
 		@include lg {
 			display: none;
@@ -91,7 +91,7 @@
 	&__cart-badge {
 		position: absolute;
 		top: -($badge-size * 0.5);
-		right: -($badge-size * 0.5);
+		left: $cart-badge-offset-x;
 		min-width: $badge-size;
 		height: $badge-size;
 		padding-inline: $space-unit * 0.5;
@@ -109,7 +109,7 @@
 		flex-direction: column;
 		justify-content: center;
 		gap: $space-unit * 0.75;
-		width: $icon-size;
+		width: $header-menu-width;
 		height: $icon-size;
 		padding: 0;
 		border: 0;
