@@ -97,7 +97,7 @@
 		padding-inline: $space-unit * 0.5;
 		border-radius: $badge-size * 0.5;
 		background-color: $color-primary;
-		color: $color-text-inverse;
+		color: $color-text; // .button--primary と同じ（白文字だとコントラスト比が足りない）
 		font-size: $font-size-xs;
 		font-weight: $font-weight-bold;
 		line-height: $badge-size;
