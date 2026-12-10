@@ -191,6 +191,35 @@ test.describe('カート', () => {
 		expect(detail).toMatch(/<noscript><p class="product-detail__noscript">カートに入れるには、ブラウザの JavaScript を有効にしてください<\/p><\/noscript>/);
 	});
 
+	test('ヘッダーの件数：100 以上は「99+」、読み上げは本当の数。丸からはみ出さない', async ({ page }) => {
+		const all = JSON.stringify(['01', '02', '03', '04', '05', '06', '07', '08', '09', '10', '11'].map((id) => ({ id, quantity: 10 })));
+		for (const [value, text, label] of [
+			['[{"id":"01","quantity":10},{"id":"02","quantity":10},{"id":"03","quantity":10},{"id":"04","quantity":10},{"id":"05","quantity":10},{"id":"06","quantity":10},{"id":"07","quantity":10},{"id":"08","quantity":10},{"id":"09","quantity":10},{"id":"10","quantity":9}]', '99', 'カート 99 点'],
+			[all, '99+', 'カート 110 点'],
+		]) {
+			for (const width of [375, 1440]) {
+				await page.setViewportSize({ width, height: 900 });
+				await seed(page, value);
+				await page.reload();
+				await page.evaluate(() => document.fonts.ready);
+				const cart = page.locator(width < 1024 ? '.site-header__sp .site-header__cart' : '.site-header__cart--pc');
+				await expect(cart).toHaveAttribute('aria-label', label);
+				const badge = cart.locator('[data-cart-count]');
+				await expect(badge).toHaveText(text);
+				// 数字の矩形が丸の矩形に収まり、PC は直径 26 の丸のまま
+				const fit = await badge.evaluate((el) => {
+					const b = el.getBoundingClientRect();
+					const r = document.createRange();
+					r.selectNodeContents(el);
+					const t = r.getBoundingClientRect();
+					return { inside: t.left >= b.left && t.right <= b.right && t.top >= b.top - 0.5 && t.bottom <= b.bottom + 0.5, width: b.width, height: b.height };
+				});
+				expect(fit.inside, `${text} ${width}px`).toBe(true);
+				if (width >= 1024) expect([fit.width, fit.height]).toEqual([26, 26]);
+			}
+		}
+	});
+
 	test('PC ヘッダーのカート：「ランキング」と「ログイン」の間、/cart へ', async ({ page }) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
 		await seed(page, '[{"id":"01","quantity":3}]');

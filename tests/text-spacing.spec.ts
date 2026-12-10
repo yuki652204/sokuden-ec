@@ -134,6 +134,19 @@ const inspect = (page: Page) =>
 		return { scroll, clipped: uniq(clipped), overlaps: uniq(overlaps), blocked: uniq(blocked) };
 	});
 
+// 商品の行の検査に使うカート。SG2530 は商品名がいちばん長い（SG2540 と同じ幅）。10 個で ¥29,800
+const CART_ITEMS = '[{"id":"01","quantity":3},{"id":"06","quantity":1},{"id":"10","quantity":2}]';
+const CART_LONGEST = '[{"id":"06","quantity":10}]';
+const CART_LONGEST_WITH_OTHERS = '[{"id":"06","quantity":10},{"id":"01","quantity":10},{"id":"09","quantity":10}]';
+
+const seedCart = async (page: Page, value: string) => {
+	await page.goto('/cart');
+	await page.evaluate((v) => localStorage.setItem('sokuden-cart', v), value);
+	await page.reload();
+	await expect(page.locator('.cart-item').first()).toBeVisible();
+	await page.evaluate(() => document.fonts.ready);
+};
+
 const applySpacing = async (page: Page) => {
 	await page.addStyleTag({ content: TEXT_SPACING_CSS });
 	await page.evaluate(() => document.fonts.ready);
@@ -235,5 +248,54 @@ for (const width of [320, 375, 768]) {
 		await expect(menu.getByRole('link', { name: 'ホーム' })).toBeFocused();
 		await page.keyboard.press('Tab');
 		await expect(menu.getByRole('link', { name: 'カテゴリ' })).toBeFocused();
+	});
+}
+
+// ふだんの状態（文字の間隔を広げない）でも、文字どうし・文字と押せる部品が重ならないこと。
+// 文字の間隔を広げると行が高くなり、ふだんの行の高さ（1）でだけ起きる重なりを見逃すため
+const allPages = [
+	{ name: 'トップ', path: '/' },
+	{ name: 'スタイルガイド', path: '/styleguide/' },
+	...Array.from({ length: 11 }, (_, i) => {
+		const id = String(i + 1).padStart(2, '0');
+		return { name: `商品詳細 ${id}`, path: `/products/${id}/` };
+	}),
+	{ name: 'カート（空）', path: '/cart' },
+	{ name: '404', path: '/this-page-does-not-exist' },
+];
+test.describe('ふだんの状態の重なり', () => {
+	for (const width of widths) {
+		for (const { name, path } of allPages) {
+			test(`重なりなし：${name}（${width}px）`, async ({ page }) => {
+				await page.setViewportSize({ width, height: 900 });
+				await page.goto(path);
+				await page.evaluate(() => document.fonts.ready);
+				const report = await inspect(page);
+				expect(report, JSON.stringify(report, null, 1)).toEqual({ scroll: [], clipped: [], overlaps: [], blocked: [] });
+			});
+		}
+		for (const [label, value] of [
+			['商品あり', CART_ITEMS],
+			['SG2530 を 10 個', CART_LONGEST],
+			['SG2530 を 10 個とほかの商品、件数 30', CART_LONGEST_WITH_OTHERS],
+		]) {
+			test(`重なりなし：カート（${width}px、${label}）`, async ({ page }) => {
+				await page.setViewportSize({ width, height: 900 });
+				await seedCart(page, value);
+				const report = await inspect(page);
+				expect(report, JSON.stringify(report, null, 1)).toEqual({ scroll: [], clipped: [], overlaps: [], blocked: [] });
+			});
+		}
+	}
+});
+
+// 文字の間隔を広げた状態でも、SG2530 を 10 個
+for (const width of widths) {
+	test(`1.4.12 文字の間隔：カート（${width}px、SG2530 を 10 個）`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await seedCart(page, CART_LONGEST);
+		await applySpacing(page);
+		const report = await inspect(page);
+		expect(report, JSON.stringify(report, null, 1)).toEqual({ scroll: [], clipped: [], overlaps: [], blocked: [] });
 	});
 }

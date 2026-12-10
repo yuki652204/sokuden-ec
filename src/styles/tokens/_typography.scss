@@ -62,6 +62,7 @@ $font-size-quantity-label-pc: 16px;
 
 // カート（PR #18）
 $font-size-header-cart-badge-pc: 14px; // PC ヘッダーの件数の数字
+$font-size-cart-badge-overflow-pc: 12px; // PC で件数が 100 以上（「99+」）のとき。直径 26 の丸に収める
 $line-height-body: 1.5; // 本文（結果の文など）
 $font-size-cart-title-sp: 18px; // 「カゴの中の商品」
 $font-size-cart-title-pc: 24px;

@@ -2,7 +2,7 @@
 @use '../tools/media' as *;
 
 // カートの商品 1 件。縦の位置は画像の上端を y 0 として決める
-// SP：商品名 → 金額（左そろえ）→ 数量と削除。768px〜：商品名と金額（右そろえ）を 1 行に
+// 〜1023px：商品名 → 金額（左そろえ）→ 数量と削除。1024px〜：商品名と金額（右そろえ）を 1 行に
 .cart-item {
 	display: flex;
 	gap: $cart-item-gap-sp;
@@ -67,13 +67,16 @@
 		line-height: $line-height-none;
 
 		@include pc {
+			margin-top: $cart-item-name-top-pc;
+			font-size: $font-size-cart-item-pc;
+		}
+
+		@include lg {
 			flex-direction: row;
 			flex-wrap: wrap;
 			align-items: baseline;
 			justify-content: space-between;
 			column-gap: $space-unit * 2;
-			margin-top: $cart-item-name-top-pc;
-			font-size: $font-size-cart-item-pc;
 		}
 	}
 
@@ -96,6 +99,10 @@
 		white-space: nowrap;
 
 		@include pc {
+			margin-top: $cart-item-amount-top-md;
+		}
+
+		@include lg {
 			margin: 0 0 0 auto;
 			text-align: right;
 		}
@@ -115,6 +122,10 @@
 		margin-top: $cart-item-actions-top-sp;
 
 		@include pc {
+			margin-top: $cart-item-actions-top-md;
+		}
+
+		@include lg {
 			margin-top: $cart-item-actions-top-pc;
 		}
 	}

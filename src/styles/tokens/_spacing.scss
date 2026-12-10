@@ -235,7 +235,9 @@ $cart-item-gap-pc: 22px;
 $cart-item-name-top-pc: 2px; // 画像の上端から商品名の行の上端まで（ベースライン 19）。SP は 0（ベースライン 15）
 $cart-item-amount-top-sp: 12px; // 商品名の行の下から金額の行の上端まで（ベースライン 42）
 $cart-item-actions-top-sp: 12px; // 金額の行の下から数量の入力欄の上端まで（y 56）
-$cart-item-actions-top-pc: 22px; // 商品名の行の下から数量の入力欄の上端まで（y 44）
+$cart-item-actions-top-pc: 22px; // 1024px〜：商品名の行の下から数量の入力欄の上端まで（y 44）
+$cart-item-amount-top-md: 11px; // 768〜1023px：商品名の行の下から金額の行の上端まで（ベースライン 46）
+$cart-item-actions-top-md: 13px; // 768〜1023px：金額の行の下から数量の入力欄の上端まで（y 62）
 $cart-item-actions-gap: 16px; // 数量の入力欄と「削除」のすき間
 $cart-item-remove-padding-x: 8px; // 「削除」の左右の余白（押せる範囲）
 $cart-item-separator-sp: 19px; // 画像の下端から区切り線まで

@@ -162,6 +162,13 @@ $menu-line-pitch: $header-menu-line-gap + $icon-stroke-width;
 		}
 	}
 
+	// 100 以上は「99+」。PC は丸のままにする（余白をなくし、文字を小さく）。
+	// SP は文字がもう 10px のため、2 桁のときと同じく横に伸ばす（文字は丸の中に収まる）
+	&__cart--pc &__cart-badge--overflow {
+		padding-inline: 0;
+		font-size: $font-size-cart-badge-overflow-pc;
+	}
+
 	&__cart-badge[hidden] {
 		display: none;
 	}

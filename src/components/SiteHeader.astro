@@ -80,6 +80,8 @@ const navItems = [
 <script>
 	import { getCartStore } from '../lib/cart-browser';
 
+	const BADGE_MAX = 99;
+
 	// カートの件数（個数の合計）。0 のときは丸を出さない。別のタブで変えたときも変わる
 	const cartLinks = document.querySelectorAll<HTMLAnchorElement>('.site-header [data-cart-link]');
 	const store = getCartStore();
@@ -89,7 +91,9 @@ const navItems = [
 			link.setAttribute('aria-label', count > 0 ? `カート ${count} 点` : 'カート');
 			const badge = link.querySelector<HTMLElement>('[data-cart-count]');
 			if (badge) {
-				badge.textContent = String(count);
+				// 丸に収まるよう、100 以上は「99+」と出す（読み上げは aria-label の本当の数）
+				badge.textContent = count > BADGE_MAX ? `${BADGE_MAX}+` : String(count);
+				badge.classList.toggle('site-header__cart-badge--overflow', count > BADGE_MAX);
 				badge.hidden = count === 0;
 			}
 		});
