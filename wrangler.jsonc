@@ -1,0 +1,21 @@
+{
+	// Worker の名前（Cloudflare 上での識別名）
+	"name": "sokuden-ec",
+	// Workers ランタイムの互換性の基準日
+	"compatibility_date": "2026-12-01",
+	// 静的ファイルの配信元（astro build の出力先）
+	"assets": {
+		"directory": "./dist"
+	},
+	// *.workers.dev のサブドメインでも公開する
+	"workers_dev": true,
+	// 独自ドメインでの公開先
+	"routes": [
+		{
+			"pattern": "hikarinotama.com",
+			"custom_domain": true
+		}
+	],
+	// PR ごとのプレビュービルドを有効にする
+	"previews": {}
+}
