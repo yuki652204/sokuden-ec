@@ -9,14 +9,13 @@
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		max-width: $content-max-width + $gutter-pc * 2;
+		// ヘッダーは横幅いっぱい（本文の $content-max-width には合わせない）
 		height: $header-height-sp;
-		margin-inline: auto;
 		padding-inline: $gutter-sp;
 
 		@include pc {
 			height: $header-height-pc;
-			padding-inline: $gutter-pc;
+			padding-inline: $gutter-header-pc;
 		}
 	}
 

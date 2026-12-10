@@ -1,0 +1,10 @@
+// ページ全体を縦並びにし、中身が短くてもフッターを画面の下に置く
+.base-layout {
+	display: flex;
+	flex-direction: column;
+	min-height: 100vh;
+
+	&__main {
+		flex: 1;
+	}
+}
