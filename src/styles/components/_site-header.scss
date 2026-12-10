@@ -9,6 +9,7 @@ $cart-hit-inset: ($tap-target-min - $header-cart-icon-size) * 0.5;
 $menu-hit-inset: ($tap-target-min - $header-menu-width) * 0.5;
 
 .site-header {
+	position: relative; // SP のメニューをヘッダーの下に重ねる基準
 	background-color: $color-bg;
 	color: $color-text;
 
@@ -159,5 +160,49 @@ $menu-hit-inset: ($tap-target-min - $header-menu-width) * 0.5;
 		height: $icon-stroke-width;
 		border-radius: $icon-stroke-width;
 		background-color: currentColor;
+	}
+
+	// SP のメニュー（ボタンで開く）。ヘッダーのすぐ下に、ページの中身に重ねて出す
+	&__menu {
+		position: absolute;
+		top: 100%;
+		right: 0;
+		left: 0;
+		z-index: $z-index-header-menu;
+		padding: $space-unit $gutter-header-sp;
+		border-bottom: $border-width solid $color-border;
+		background-color: $color-bg;
+
+		@include pc {
+			padding-inline: $gutter-pc;
+		}
+
+		// hidden 属性のときは出さない。1024px からは PC のナビがあるため出さない
+		&[hidden] {
+			display: none;
+		}
+
+		@include lg {
+			display: none;
+		}
+	}
+
+	&__menu-list {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__menu-link {
+		display: flex;
+		align-items: center;
+		min-height: $header-menu-link-height;
+		color: $color-text;
+		font-size: $font-size-nav;
+		text-decoration: none;
+
+		&:hover {
+			text-decoration: underline;
+		}
 	}
 }

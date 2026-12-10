@@ -25,3 +25,7 @@ pnpm-debug.log*
 
 # wrangler の作業用フォルダ
 .wrangler/
+
+# Playwright
+test-results/
+playwright-report/
