@@ -49,3 +49,8 @@ $color-product-detail-media-bg: #F8F8F8; // 画像の枠
 $color-product-description-sp: #000000; // 「商品説明」と仕様
 $color-product-description-pc: #545454;
 $color-quantity-border: #767676; // 数量の入力欄の枠（白の上で 4.54:1）
+
+// カート（PR #18）
+$color-cart-item-image-bg: #F2F2F2; // 商品の画像の枠
+$color-cart-items-frame-bg-sp: #FCFCFC; // SP の商品の枠
+$color-cart-separator: #E0E0E0; // 区切り線

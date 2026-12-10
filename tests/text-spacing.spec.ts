@@ -20,6 +20,7 @@ const pages = [
 	{ name: 'トップ', path: '/' },
 	{ name: 'スタイルガイド', path: '/styleguide/' },
 	{ name: '商品詳細', path: '/products/01/' },
+	{ name: 'カート（空）', path: '/cart' },
 	{ name: '404', path: '/this-page-does-not-exist' },
 ];
 // 指定の 4 つに、カードが一番狭くなる 1024px（ランキングのラベルを出す最小の幅）を足す
@@ -162,6 +163,37 @@ for (const width of [320, 375, 768, 1024, 1440]) {
 		await expect(page.locator('#quantity-error')).toBeVisible();
 		await page.getByRole('button', { name: 'お気に入りに追加' }).click();
 		await expect(page.getByRole('status')).toHaveText('準備中です');
+		const report = await inspect(page);
+		expect(report, JSON.stringify(report, null, 1)).toEqual({ scroll: [], clipped: [], overlaps: [], blocked: [] });
+	});
+}
+
+// カート：商品あり、数量のエラーと「準備中です」・削除の文を出した状態（件数の丸も出る）
+for (const width of [320, 375, 768, 1024, 1440]) {
+	test(`1.4.12 文字の間隔：カート（${width}px、商品あり）`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto('/cart');
+		await page.evaluate(() => localStorage.setItem('sokuden-cart', '[{"id":"01","quantity":10},{"id":"06","quantity":1},{"id":"10","quantity":2}]'));
+		await page.reload();
+		await applySpacing(page);
+		await expect(page.locator('.cart-item')).toHaveCount(3);
+		const report = await inspect(page);
+		expect(report, JSON.stringify(report, null, 1)).toEqual({ scroll: [], clipped: [], overlaps: [], blocked: [] });
+	});
+
+	test(`1.4.12 文字の間隔：カート（${width}px、エラーと結果の文を出した状態）`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto('/cart');
+		await page.evaluate(() => localStorage.setItem('sokuden-cart', '[{"id":"01","quantity":10},{"id":"06","quantity":1},{"id":"10","quantity":2}]'));
+		await page.reload();
+		await applySpacing(page);
+		await page.getByRole('button', { name: 'SG2530 を削除' }).click();
+		await expect(page.locator('.cart__status')).toHaveText('SG2530 を削除しました');
+		await page.getByLabel('550SD の数量').fill('0');
+		await page.getByLabel('550SD の数量').press('Tab');
+		await expect(page.locator('#cart-quantity-10-error')).toBeVisible();
+		await page.getByRole('button', { name: '購入手続きへ進む' }).click();
+		await expect(page.locator('.cart-summary__status')).toHaveText('準備中です');
 		const report = await inspect(page);
 		expect(report, JSON.stringify(report, null, 1)).toEqual({ scroll: [], clipped: [], overlaps: [], blocked: [] });
 	});

@@ -1,0 +1,77 @@
+@use '../tokens' as *;
+
+// 請求金額。縦の位置は「請求金額」のベースラインを y 0 として決める
+.cart-summary {
+	&__title {
+		margin: 0;
+		color: $color-text-strong;
+		font-size: $font-size-cart-summary-strong;
+		font-weight: $font-weight-bold;
+		line-height: $line-height-none;
+	}
+
+	&__list {
+		margin: 0;
+	}
+
+	// 名前は左、金額は右。ベースラインをそろえる
+	&__row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		column-gap: $space-unit * 2;
+		color: $color-text;
+		font-size: $font-size-cart-summary;
+		line-height: $line-height-none;
+
+		&:first-child {
+			margin-top: $cart-summary-row-top;
+		}
+
+		& + & {
+			margin-top: $cart-summary-row-gap;
+		}
+
+		&--total {
+			font-size: $font-size-cart-summary-strong;
+			font-weight: $font-weight-bold;
+		}
+
+		& + &--total {
+			margin-top: $cart-summary-line-top;
+			padding-top: $cart-summary-total-top;
+			border-top: $border-width solid $color-cart-separator;
+		}
+	}
+
+	&__term {
+		font-weight: inherit;
+	}
+
+	// 金額（書き方は商品カードの価格と同じ Inter）
+	&__value {
+		margin: 0 0 0 auto;
+		font-family: $font-family-product-latin;
+		text-align: right;
+	}
+
+	&__checkout {
+		margin-top: $cart-summary-button-top;
+	}
+
+	&__continue {
+		margin-top: $product-detail-favorite-top;
+	}
+
+	// 読み上げのため、空のときも消さない。空のときは高さ 0
+	&__status {
+		margin: $product-detail-status-top 0 0;
+		color: $color-text;
+		font-size: $font-size-base;
+
+		&:empty {
+			margin-top: 0;
+		}
+	}
+}

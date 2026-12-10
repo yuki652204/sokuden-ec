@@ -2,13 +2,6 @@
 import '../styles/components/_site-header.scss';
 import Button from './Button.astro';
 
-interface Props {
-	/** カートの件数（デモ用の固定値） */
-	cartCount?: number;
-}
-
-const { cartCount = 1 } = Astro.props;
-
 const navItems = [
 	{ label: 'ホーム', href: '/' },
 	{ label: 'カテゴリ', href: '#' },
@@ -31,19 +24,28 @@ const navItems = [
 					))}
 				</ul>
 			</nav>
-			<Button href="#" size="header" class="site-header__login">ログイン</Button>
-		</div>
-
-		<!-- SP（〜1023px）：カートとハンバーガー -->
-		<div class="site-header__sp">
-			<!-- 読み上げ名に、画面の件数の数字を区切った言葉として含める（2.5.3 ラベルを含む名前） -->
-			<a class="site-header__cart" href="#" aria-label={`カート ${cartCount} 件`}>
+			<!-- カート（件数はブラウザに保存したカートから、下の script で入れる） -->
+			<a class="site-header__cart site-header__cart--pc" href="/cart" aria-label="カート" data-cart-link>
 				<svg class="site-header__cart-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
 					<path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.76L21 7H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
 					<circle cx="9" cy="19.5" r="1.6" fill="currentColor" />
 					<circle cx="17" cy="19.5" r="1.6" fill="currentColor" />
 				</svg>
-				{cartCount > 0 && <span class="site-header__cart-badge" aria-hidden="true">{cartCount}</span>}
+				<span class="site-header__cart-badge" aria-hidden="true" hidden data-cart-count></span>
+			</a>
+			<Button href="#" size="header" class="site-header__login">ログイン</Button>
+		</div>
+
+		<!-- SP（〜1023px）：カートとハンバーガー -->
+		<div class="site-header__sp">
+			<!-- 読み上げ名に、画面の件数の数字を区切った言葉として含める（2.5.3 ラベルを含む名前）。例：「カート 3 点」 -->
+			<a class="site-header__cart" href="/cart" aria-label="カート" data-cart-link>
+				<svg class="site-header__cart-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+					<path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.76L21 7H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+					<circle cx="9" cy="19.5" r="1.6" fill="currentColor" />
+					<circle cx="17" cy="19.5" r="1.6" fill="currentColor" />
+				</svg>
+				<span class="site-header__cart-badge" aria-hidden="true" hidden data-cart-count></span>
 			</a>
 			<button
 				class="site-header__menu-button"
@@ -74,6 +76,25 @@ const navItems = [
 		</ul>
 	</nav>
 </header>
+
+<script>
+	import { getCartStore } from '../lib/cart-browser';
+
+	// カートの件数（個数の合計）。0 のときは丸を出さない。別のタブで変えたときも変わる
+	const cartLinks = document.querySelectorAll<HTMLAnchorElement>('.site-header [data-cart-link]');
+	const store = getCartStore();
+	store.subscribe(() => {
+		const count = store.count();
+		cartLinks.forEach((link) => {
+			link.setAttribute('aria-label', count > 0 ? `カート ${count} 点` : 'カート');
+			const badge = link.querySelector<HTMLElement>('[data-cart-count]');
+			if (badge) {
+				badge.textContent = String(count);
+				badge.hidden = count === 0;
+			}
+		});
+	});
+</script>
 
 <script>
 	// ハンバーガーメニューの開閉

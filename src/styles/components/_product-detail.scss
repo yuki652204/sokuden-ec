@@ -156,61 +156,12 @@
 		align-self: start;
 	}
 
-	// 数量。「数量」の左端から入力欄の左端までの幅を決め、入力欄の上下の中央に「数量」を置く
+	// 数量（QuantityField）の位置
 	&__quantity {
-		display: flex;
-		align-items: flex-start;
 		margin-top: $product-detail-quantity-top-sp;
 
 		@include pc {
 			margin-top: $product-detail-quantity-top-pc;
-		}
-	}
-
-	&__quantity-label {
-		flex-shrink: 0;
-		min-width: $quantity-label-width-sp;
-		margin-top: $quantity-label-top-sp;
-		color: $color-text;
-		font-size: $font-size-quantity-label-sp;
-		font-weight: $font-weight-bold;
-		line-height: $line-height-none;
-
-		@include pc {
-			min-width: $quantity-label-width-pc;
-			margin-top: $quantity-label-top-pc;
-			font-size: $font-size-quantity-label-pc;
-		}
-	}
-
-	&__quantity-input {
-		width: $quantity-input-width;
-		min-height: $quantity-input-height-sp;
-		padding: 0 $space-unit * 0.5;
-		border: $border-width solid $color-quantity-border;
-		border-radius: $radius;
-		background-color: $color-bg;
-		color: $color-text;
-		font-family: inherit;
-		font-size: $font-size-input-sp;
-		text-align: center;
-
-		@include pc {
-			min-height: $quantity-input-height-pc;
-		}
-
-		&[aria-invalid='true'] {
-			border-color: $color-error;
-		}
-	}
-
-	&__error {
-		margin: $quantity-error-top 0 0;
-		color: $color-error;
-		font-size: $font-size-base;
-
-		&:empty {
-			display: none;
 		}
 	}
 
@@ -235,5 +186,22 @@
 		&:empty {
 			margin-top: 0;
 		}
+	}
+
+	&__cart-link {
+		display: inline-block;
+		margin-top: $product-detail-cart-link-top;
+		color: $color-text;
+		font-size: $font-size-base;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	&__noscript {
+		margin: $product-detail-status-top 0 0;
+		color: $color-text;
+		font-size: $font-size-base;
 	}
 }

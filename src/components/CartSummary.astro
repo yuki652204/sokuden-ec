@@ -1,0 +1,33 @@
+---
+import '../styles/components/_cart-summary.scss';
+import Button from './Button.astro';
+
+interface Props {
+	class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<!-- 請求金額。金額は src/lib/cart.ts で出し、カートのページの script が入れる -->
+<section class:list={['cart-summary', className]} aria-labelledby="cart-summary-title" data-cart-summary>
+	<h2 class="cart-summary__title" id="cart-summary-title">請求金額</h2>
+	<dl class="cart-summary__list">
+		<div class="cart-summary__row">
+			<dt class="cart-summary__term">小計（税込）</dt>
+			<dd class="cart-summary__value" data-cart-subtotal></dd>
+		</div>
+		<div class="cart-summary__row">
+			<dt class="cart-summary__term">うち消費税</dt>
+			<dd class="cart-summary__value" data-cart-tax></dd>
+		</div>
+		<div class="cart-summary__row cart-summary__row--total">
+			<dt class="cart-summary__term">合計</dt>
+			<dd class="cart-summary__value" data-cart-total></dd>
+		</div>
+	</dl>
+	<!-- 購入手続きはまだないため、押すと「準備中です」と出す -->
+	<Button type="button" size="lg" block class="cart-summary__checkout">購入手続きへ進む</Button>
+	<Button href="/#sale" variant="outline" size="lg" block class="cart-summary__continue">買い物を続ける</Button>
+	<p class="cart-summary__status" role="status" data-cart-checkout-status></p>
+</section>

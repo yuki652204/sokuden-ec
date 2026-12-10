@@ -1,0 +1,139 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+// カートの商品 1 件。縦の位置は画像の上端を y 0 として決める
+// SP：商品名 → 金額（左そろえ）→ 数量と削除。768px〜：商品名と金額（右そろえ）を 1 行に
+.cart-item {
+	display: flex;
+	gap: $cart-item-gap-sp;
+
+	@include pc {
+		gap: $cart-item-gap-pc;
+	}
+
+	// 区切り線は商品と商品の間だけ
+	&:not(:last-child) {
+		padding-bottom: $cart-item-separator-sp;
+		border-bottom: $border-width solid $color-cart-separator;
+
+		@include pc {
+			padding-bottom: $cart-item-separator-pc;
+		}
+	}
+
+	& + & {
+		margin-top: $cart-item-next-sp;
+
+		@include pc {
+			margin-top: $cart-item-next-pc;
+		}
+	}
+
+	&__media {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		width: $cart-item-image-size-sp;
+		height: $cart-item-image-size-sp;
+		background-color: $color-cart-item-image-bg;
+
+		@include pc {
+			width: $cart-item-image-size-pc;
+			height: $cart-item-image-size-pc;
+		}
+	}
+
+	// 縦横比を変えずに、枠の中央に置く
+	&__image {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+	}
+
+	&__body {
+		flex: 1;
+		min-width: 0;
+	}
+
+	&__head {
+		display: flex;
+		flex-direction: column;
+		align-items: flex-start;
+		color: $color-text;
+		font-size: $font-size-cart-item-sp;
+		font-weight: $font-weight-bold;
+		line-height: $line-height-none;
+
+		@include pc {
+			flex-direction: row;
+			flex-wrap: wrap;
+			align-items: baseline;
+			justify-content: space-between;
+			column-gap: $space-unit * 2;
+			margin-top: $cart-item-name-top-pc;
+			font-size: $font-size-cart-item-pc;
+		}
+	}
+
+	&__name {
+		margin: 0;
+		font-size: inherit;
+		font-weight: inherit;
+		line-height: inherit;
+		overflow-wrap: anywhere;
+	}
+
+	&__link {
+		color: inherit;
+	}
+
+	// 単価 × 数量（税込）。書き方は商品カードの価格と同じ
+	&__amount {
+		margin: $cart-item-amount-top-sp 0 0;
+		font-family: $font-family-product-latin;
+		white-space: nowrap;
+
+		@include pc {
+			margin: 0 0 0 auto;
+			text-align: right;
+		}
+	}
+
+	&__tax {
+		font-family: $font-family-base;
+		font-size: $font-size-tax-note;
+		font-weight: $font-weight-regular;
+	}
+
+	&__actions {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		gap: $cart-item-actions-gap;
+		margin-top: $cart-item-actions-top-sp;
+
+		@include pc {
+			margin-top: $cart-item-actions-top-pc;
+		}
+	}
+
+	// 「削除」。高さは数量の入力欄と同じ
+	&__remove {
+		min-height: $quantity-input-height-sp;
+		padding: 0 $cart-item-remove-padding-x;
+		border: 0;
+		background: none;
+		color: $color-text;
+		font-family: inherit;
+		font-size: $font-size-base;
+		line-height: $line-height-none;
+		text-decoration: underline;
+		cursor: pointer;
+
+		@include pc {
+			min-height: $quantity-input-height-pc;
+		}
+	}
+}

@@ -204,3 +204,52 @@ $product-detail-status-top: 16px; // ボタンの下から「準備中です」�
 $ranking-heading-top-detail-sp: 93px; // 「お気に入りに追加」の下からランキングの見出しの行の上端まで（ベースラインまで 113）
 $ranking-heading-top-detail-pc: 223px; // 画像の枠の下から同（ベースラインまで 250）
 $z-index-card-link: 2; // 商品カード全体を覆うリンクの範囲（順位の三角より前）
+
+// カート（PR #18）
+$quantity-label-gap-compact: 8px; // カートの行：「数量」と入力欄のすき間
+$product-detail-cart-link-top: 8px; // 「カートに入れました」の下から「カートを見る」まで
+// PC ヘッダーのカート（y はヘッダーの上端が 0）
+$header-pc-cart-icon-size: 32px; // 絵 32×32
+$header-pc-cart-top: 32px; // 絵の上端（カンプ p.10 の絵の上下の中央 y 48 にそろえる）
+$header-pc-cart-badge-size: 26px; // 件数の丸の直径
+$header-pc-cart-badge-left: 33px; // 絵の左端から丸の左端まで
+$header-pc-cart-badge-top: 17px; // 丸の上端
+// /cart（y はヘッダーの下端が 0。商品 1 件の y は画像の上端が 0、請求金額の y は見出しのベースラインが 0）
+$cart-title-top-sp: 24px; // 見出しの行の上端（ベースライン 約 41）
+$cart-title-top-pc: 103px; // 同（ベースライン 約 125。商品詳細のパンくずと同じ高さ）
+$cart-status-top-sp: 8px; // 見出しの下から、結果の文（「削除しました」など）の欄まで
+$cart-status-top-pc: 12px;
+$cart-content-top: 16px; // 結果の文の欄の下から商品の上端まで（PC は y 176。商品詳細の画像の枠と同じ高さ）
+$cart-items-width-lg: 580px; // 商品の列（1024px〜。狭いときは縮む）
+$cart-summary-width-pc: 280px; // 請求金額の列（768〜1023px）
+$cart-summary-width-lg: 320px; // 同（1024px〜）
+$cart-column-gap-pc: 40px; // 商品と請求金額の間（768〜1023px）
+$cart-column-gap-lg: 61px; // 同（1024px〜）
+$cart-items-frame-padding-x-sp: 17px; // 同、左右の内側の余白
+$cart-items-frame-padding-y-sp: 20px; // 同、上下の内側の余白
+$cart-items-frame-radius-sp: 6px;
+$cart-item-image-size-sp: 100px; // 画像の枠
+$cart-item-image-size-pc: 120px;
+$cart-item-gap-sp: 24px; // 画像と文字の間
+$cart-item-gap-pc: 22px;
+$cart-item-name-top-pc: 2px; // 画像の上端から商品名の行の上端まで（ベースライン 19）。SP は 0（ベースライン 15）
+$cart-item-amount-top-sp: 12px; // 商品名の行の下から金額の行の上端まで（ベースライン 42）
+$cart-item-actions-top-sp: 12px; // 金額の行の下から数量の入力欄の上端まで（y 56）
+$cart-item-actions-top-pc: 22px; // 商品名の行の下から数量の入力欄の上端まで（y 44）
+$cart-item-actions-gap: 16px; // 数量の入力欄と「削除」のすき間
+$cart-item-remove-padding-x: 8px; // 「削除」の左右の余白（押せる範囲）
+$cart-item-separator-sp: 19px; // 画像の下端から区切り線まで
+$cart-item-separator-pc: 39px;
+$cart-item-next-sp: 20px; // 区切り線の下から次の商品の画像の上端まで（上端から上端まで 140）
+$cart-item-next-pc: 40px; // 同（200）
+$cart-summary-top-sp: 40px; // SP：商品の枠の下から「請求金額」の行の上端まで
+$cart-summary-row-top: 23px; // 「請求金額」の行の下から小計の行の上端まで（ベースライン 39）
+$cart-summary-row-gap: 19px; // 小計の行の下から消費税の行の上端まで（ベースライン 75）
+$cart-summary-line-top: 20px; // 消費税の行の下から区切り線まで（y 97）
+$cart-summary-total-top: 17px; // 区切り線の下から合計の行の上端まで（ベースライン 132）
+$cart-summary-button-top: 32px; // 合計の行の下から「購入手続きへ進む」まで
+$cart-empty-top: 8px; // 結果の文の欄の下から「カートに商品がありません」まで
+$cart-empty-button-top: 24px; // 「カートに商品がありません」の下から「買い物を続ける」まで
+$cart-empty-button-width-pc: 320px; // 768px〜の「買い物を続ける」の幅（SP は横幅いっぱい）
+$cart-bottom-sp: 57px; // 最後の部品（ボタン）の下からフッターまで（ランキング欄の下と同じ）
+$cart-bottom-pc: 98px;

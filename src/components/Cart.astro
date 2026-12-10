@@ -1,0 +1,200 @@
+---
+import '../styles/components/_cart.scss';
+import '../styles/components/_cart-item.scss';
+import Button from './Button.astro';
+import CartSummary from './CartSummary.astro';
+import QuantityField from './QuantityField.astro';
+import { productName, productPath, products } from '../data/products';
+
+// 行を作るための商品の情報（表示用）。金額の計算は src/lib/cart.ts が products.json から行う
+const productInfo = products.map((p) => ({
+	id: p.id,
+	model: p.model,
+	name: productName(p),
+	path: productPath(p),
+	image: { src: p.imageSrc.src, width: p.imageSrc.width, height: p.imageSrc.height },
+}));
+// <script> の中に置くため、「<」を文字の参照にする
+const productJson = JSON.stringify(productInfo).replaceAll('<', '\\u003c');
+---
+
+<!--
+	カート。中身はブラウザに保存したカートから、下の script で作る。
+	SP：見出し → 商品（#fcfcfc の枠）→ 請求金額。768px〜：左に商品、右に請求金額
+-->
+<div class="cart" data-cart>
+	<h1 class="cart__title" tabindex="-1" data-cart-title>カゴの中の商品</h1>
+	<noscript>
+		<p class="cart__message">カートを表示するには、ブラウザの JavaScript を有効にしてください</p>
+	</noscript>
+	<p class="cart__message" hidden data-cart-storage-notice>
+		ブラウザに保存できないため、カートはこの画面の間だけ使えます。ほかのページへ移ると空になります
+	</p>
+	<!-- 数量を変えた・削除したことを、画面に出し、読み上げでも伝える -->
+	<p class="cart__status" role="status" data-cart-status></p>
+
+	<div class="cart__content" hidden data-cart-content>
+		<ul class="cart__items" aria-label="カートの商品" data-cart-items></ul>
+		<CartSummary class="cart__summary" />
+	</div>
+
+	<div class="cart__empty" hidden data-cart-empty>
+		<p class="cart__empty-text">カートに商品がありません</p>
+		<Button href="/#sale" variant="outline" size="lg" class="cart__continue">買い物を続ける</Button>
+	</div>
+
+	<!-- 商品 1 件の形。script が写して、文字は textContent で入れる -->
+	<template data-cart-item-template>
+		<li class="cart-item" data-cart-item>
+			<div class="cart-item__media">
+				<img class="cart-item__image" alt="" decoding="async" data-cart-item-image />
+			</div>
+			<div class="cart-item__body">
+				<div class="cart-item__head">
+					<h2 class="cart-item__name"><a class="cart-item__link" data-cart-item-link></a></h2>
+					<p class="cart-item__amount">
+						<span data-cart-item-amount></span><span class="cart-item__tax">（税込）</span>
+					</p>
+				</div>
+				<div class="cart-item__actions">
+					<QuantityField id="cart-quantity" variant="compact" class="cart-item__quantity" />
+					<button class="cart-item__remove" type="button" data-cart-item-remove>削除</button>
+				</div>
+			</div>
+		</li>
+	</template>
+	<script type="application/json" data-cart-products set:html={productJson} />
+</div>
+
+<script>
+	import { getCartStore } from '../lib/cart-browser';
+	import { formatPriceYen } from '../lib/format';
+	import { bindQuantityField, type QuantityFieldControl } from '../lib/quantity-field';
+
+	type ProductInfo = { id: string; model: string; name: string; path: string; image: { src: string; width: number; height: number } };
+	type Row = { item: HTMLLIElement; amount: HTMLElement; remove: HTMLButtonElement; quantity: QuantityFieldControl };
+
+	const root = document.querySelector<HTMLElement>('[data-cart]');
+	const q = <T extends Element>(selector: string) => root?.querySelector<T>(selector) ?? null;
+	const title = q<HTMLElement>('[data-cart-title]');
+	const status = q<HTMLElement>('[data-cart-status]');
+	const notice = q<HTMLElement>('[data-cart-storage-notice]');
+	const content = q<HTMLElement>('[data-cart-content]');
+	const list = q<HTMLUListElement>('[data-cart-items]');
+	const empty = q<HTMLElement>('[data-cart-empty]');
+	const template = q<HTMLTemplateElement>('[data-cart-item-template]');
+	const subtotal = q<HTMLElement>('[data-cart-subtotal]');
+	const tax = q<HTMLElement>('[data-cart-tax]');
+	const total = q<HTMLElement>('[data-cart-total]');
+	const checkout = q<HTMLButtonElement>('.cart-summary__checkout'); // Button は data- を受け取らないため class で探す
+	const checkoutStatus = q<HTMLElement>('[data-cart-checkout-status]');
+	const productData = q<HTMLScriptElement>('[data-cart-products]');
+
+	if (title && status && notice && content && list && empty && template && subtotal && tax && total && checkout && checkoutStatus && productData) {
+		const products = new Map((JSON.parse(productData.textContent ?? '[]') as ProductInfo[]).map((p) => [p.id, p]));
+		const store = getCartStore();
+		const rows = new Map<string, Row>();
+
+		/** 同じ文でも読み上げ直すよう、いったん空にしてから入れる */
+		const say = (region: HTMLElement, message: string) => {
+			region.textContent = '';
+			window.setTimeout(() => (region.textContent = message), 100);
+		};
+		// 数量を打つたびに読み上げないよう、止まってから伝える
+		let quantityTimer = 0;
+		const sayQuantity = (model: string, quantity: number) => {
+			window.clearTimeout(quantityTimer);
+			quantityTimer = window.setTimeout(() => {
+				status.textContent = `${model} を ${quantity} 点にしました。合計 ${formatPriceYen(store.totals().total)}（税込）`;
+			}, 500);
+		};
+
+		const remove = (id: string) => {
+			const ids = store.lines().map((line) => line.id);
+			const nextId = ids[ids.indexOf(id) + 1];
+			const model = products.get(id)?.model ?? '';
+			store.remove(id);
+			// フォーカスは次の商品の「削除」へ。なければ見出しへ
+			const next = nextId ? rows.get(nextId) : undefined;
+			(next ? next.remove : title).focus();
+			window.clearTimeout(quantityTimer);
+			say(status, `${model} を削除しました`);
+		};
+
+		const createRow = (product: ProductInfo): Row | null => {
+			const fragment = template.content.cloneNode(true) as DocumentFragment;
+			const item = fragment.querySelector<HTMLLIElement>('[data-cart-item]');
+			const image = fragment.querySelector<HTMLImageElement>('[data-cart-item-image]');
+			const link = fragment.querySelector<HTMLAnchorElement>('[data-cart-item-link]');
+			const amount = fragment.querySelector<HTMLElement>('[data-cart-item-amount]');
+			const removeButton = fragment.querySelector<HTMLButtonElement>('[data-cart-item-remove]');
+			const field = fragment.querySelector<HTMLElement>('[data-quantity-field]');
+			const input = field?.querySelector<HTMLInputElement>('[data-quantity]');
+			const label = field?.querySelector<HTMLLabelElement>('label');
+			const prefix = field?.querySelector<HTMLElement>('[data-quantity-label-prefix]');
+			const error = field?.querySelector<HTMLElement>('[data-quantity-error]');
+			if (!item || !image || !link || !amount || !removeButton || !field || !input || !label || !prefix || !error) return null;
+
+			image.src = product.image.src;
+			image.width = product.image.width;
+			image.height = product.image.height;
+			link.href = product.path;
+			link.textContent = product.name;
+			removeButton.setAttribute('aria-label', `${product.model} を削除`);
+			removeButton.addEventListener('click', () => remove(product.id));
+			// 入力欄の id を商品ごとに変え、「SD466 の数量」と読み上げる
+			const inputId = `cart-quantity-${product.id}`;
+			input.id = inputId;
+			label.htmlFor = inputId;
+			error.id = `${inputId}-error`;
+			input.setAttribute('aria-describedby', error.id);
+			prefix.textContent = `${product.model} の`;
+
+			const quantity = bindQuantityField(field, (value) => {
+				if (store.lines().find((line) => line.id === product.id)?.quantity === value) return;
+				store.setQuantity(product.id, value);
+				sayQuantity(product.model, value);
+			});
+			if (!quantity) return null;
+			list.append(item);
+			return { item, amount, remove: removeButton, quantity };
+		};
+
+		const render = () => {
+			const { lines, subtotal: sub, tax: included, total: sum } = store.totals();
+			notice.hidden = store.persistent;
+			content.hidden = lines.length === 0;
+			empty.hidden = lines.length > 0;
+
+			// なくなった行を消す（別のタブで消したときも）
+			for (const [id, row] of rows) {
+				if (!lines.some((line) => line.id === id)) {
+					row.item.remove();
+					rows.delete(id);
+				}
+			}
+			for (const line of lines) {
+				const product = products.get(line.id);
+				if (!product) continue;
+				let row = rows.get(line.id);
+				if (!row) {
+					const created = createRow(product);
+					if (!created) continue;
+					row = created;
+					rows.set(line.id, row);
+				}
+				list.append(row.item); // 保存の順に並べる
+				row.amount.textContent = formatPriceYen(line.amount);
+				// 打っている途中の欄は書き換えない（別のタブで変えたときは、ほかの欄を合わせる）
+				const input = row.quantity.input;
+				if (document.activeElement !== input && input.getAttribute('aria-invalid') !== 'true') input.value = String(line.quantity);
+			}
+			subtotal.textContent = formatPriceYen(sub);
+			tax.textContent = formatPriceYen(included);
+			total.textContent = formatPriceYen(sum);
+		};
+
+		store.subscribe(render);
+		checkout.addEventListener('click', () => say(checkoutStatus, '準備中です'));
+	}
+</script>

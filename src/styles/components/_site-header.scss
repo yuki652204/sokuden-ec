@@ -138,6 +138,34 @@ $menu-line-pitch: $header-menu-line-gap + $icon-stroke-width;
 		text-align: center;
 	}
 
+	// PC（1024px〜）のカート。絵 32×32（上端 y 32）、件数の丸は直径 26（左端は絵の左端から 33、上端 y 17）。
+	// 箱の幅は丸の右端まで（「ランキング」と、丸の右端と「ログイン」の間を、どちらも 50 にする）
+	&__cart--pc {
+		display: block;
+		width: $header-pc-cart-badge-left + $header-pc-cart-badge-size;
+		height: $header-pc-cart-icon-size;
+		margin-top: $header-pc-cart-top;
+
+		.site-header__cart-icon {
+			width: $header-pc-cart-icon-size;
+			height: $header-pc-cart-icon-size;
+		}
+
+		.site-header__cart-badge {
+			top: $header-pc-cart-badge-top - $header-pc-cart-top;
+			left: $header-pc-cart-badge-left;
+			min-width: $header-pc-cart-badge-size;
+			height: $header-pc-cart-badge-size;
+			border-radius: $header-pc-cart-badge-size * 0.5;
+			font-size: $font-size-header-cart-badge-pc;
+			line-height: $header-pc-cart-badge-size;
+		}
+	}
+
+	&__cart-badge[hidden] {
+		display: none;
+	}
+
 	&__menu-button {
 		display: flex;
 		flex-direction: column;
