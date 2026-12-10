@@ -48,3 +48,9 @@ $hero-image-position-pc: 50% 50%; // PC の写真の object-position
 // セクション見出し（ヒーローの下端からベースラインまで。切り替えドットの分の余白を含む）
 $home-heading-top-sp: 39px; // ベースライン 58 になる位置
 $home-heading-top-pc: 84px; // ベースライン 109 になる位置
+
+// SP ヘッダー（〜1023px）。左右の余白をヒーローの文字・見出しの左端 20px にそろえる
+$gutter-header-sp: 20px; // ロゴ x 20、メニューの右端 355（375px のとき）
+$header-menu-width: 22px; // メニューボタンの幅（x 333〜355）
+$header-sp-actions-gap: 27px; // カート（24px）とメニューのすき間（カート x 282）
+$cart-badge-offset-x: 21px; // カートの左端から個数バッジの左端まで（バッジ x 303）
