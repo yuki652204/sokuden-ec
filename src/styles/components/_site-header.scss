@@ -1,0 +1,139 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+.site-header {
+	background-color: $color-bg;
+	color: $color-text;
+
+	&__inner {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		max-width: $content-max-width + $gutter-pc * 2;
+		height: $header-height-sp;
+		margin-inline: auto;
+		padding-inline: $gutter-sp;
+
+		@include pc {
+			height: $header-height-pc;
+			padding-inline: $gutter-pc;
+		}
+	}
+
+	&__logo {
+		color: inherit;
+		font-size: $font-size-logo-sp;
+		font-weight: $font-weight-bold;
+		text-decoration: none;
+
+		@include pc {
+			font-size: $font-size-logo;
+		}
+	}
+
+	// PC 用（ナビ・ログイン）
+	&__pc {
+		display: none;
+
+		@include pc {
+			display: flex;
+			align-items: center;
+			gap: $space-unit * 6;
+		}
+	}
+
+	&__nav-list {
+		display: flex;
+		gap: $space-unit * 6;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__nav-link {
+		color: inherit;
+		font-size: $font-size-base;
+		text-decoration: none;
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+
+	&__login {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		height: $button-height-sm;
+		padding-inline: $space-unit * 5;
+		border-radius: $radius;
+		background-color: $color-primary;
+		color: $color-text-inverse;
+		font-size: $font-size-base;
+		font-weight: $font-weight-bold;
+		text-decoration: none;
+	}
+
+	// SP 用（カート・ハンバーガー）
+	&__sp {
+		display: flex;
+		align-items: center;
+		gap: $space-unit * 4;
+
+		@include pc {
+			display: none;
+		}
+	}
+
+	&__cart {
+		position: relative;
+		display: block;
+		width: $icon-size;
+		height: $icon-size;
+		color: $color-text;
+	}
+
+	&__cart-icon {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	&__cart-badge {
+		position: absolute;
+		top: -($badge-size * 0.5);
+		right: -($badge-size * 0.5);
+		min-width: $badge-size;
+		height: $badge-size;
+		padding-inline: $space-unit * 0.5;
+		border-radius: $badge-size * 0.5;
+		background-color: $color-primary;
+		color: $color-text-inverse;
+		font-size: $font-size-xs;
+		font-weight: $font-weight-bold;
+		line-height: $badge-size;
+		text-align: center;
+	}
+
+	&__menu-button {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: $space-unit * 0.75;
+		width: $icon-size;
+		height: $icon-size;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: $color-text-sub;
+		cursor: pointer;
+	}
+
+	&__menu-line {
+		display: block;
+		width: 100%;
+		height: $icon-stroke-width;
+		border-radius: $icon-stroke-width;
+		background-color: currentColor;
+	}
+}
