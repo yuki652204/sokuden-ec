@@ -70,22 +70,22 @@ $header-login-top-pc: 22px;
 $header-login-width: 134px;
 $header-login-radius: 2px;
 
-// フッター（PR #11。y はフッターの上端が 0）
-$footer-height-sp: 242px;
-$footer-height-pc: 195px;
-$footer-logo-top: 21px; // ロゴの行の上端（ベースライン 51 になる位置）
-$sns-hit-size: $sns-icon-size; // SNS アイコンの押せる範囲（24px 以上）
-$footer-sns-margin-top: 20px; // ロゴの下から SNS の押せる範囲の上端まで（アイコンは y 73〜103、中心 88）
-$footer-sns-gap: 16px; // SNS アイコンのすき間（見た目）
+// フッター（PR #11、余白は PR #19 で広げた。y はフッターの上端が 0。768px〜は PC の値）
+$footer-height-sp: 272px;
+$footer-height-pc: 236px;
+$footer-logo-top: 26px; // ロゴの行の上端（ベースライン 56 になる位置）
+$sns-hit-size: 44px; // SNS アイコンの押せる範囲（見た目は $sns-icon-size。アイコンのすき間 20 なので、となりと重ならない）
+$footer-sns-margin-top: 25px; // ロゴの下から SNS の押せる範囲の上端まで（押せる範囲は y 83〜127、アイコンは y 90〜120）
+$footer-sns-gap: 20px; // SNS アイコンのすき間（見た目。押せる範囲どうしは 6）
 $footer-link-height: 24px; // フッターのリンクの押せる高さ（行の高さ）
-$footer-links-margin-top-sp: 19px; // SNS の下からリンクの行の上端まで（ベースライン 139）
-$footer-links-margin-top-pc: 23px; // SNS の下からリンクの行の上端まで（ベースライン 143）
-$footer-link-row-gap-sp: 6px; // SP の 2 行目まで（ベースライン 169）
+$footer-links-margin-top-sp: 16px; // SNS の押せる範囲の下からリンクの行の上端まで（ベースライン 160）
+$footer-links-margin-top-pc: 20px; // 同（ベースライン 164）
+$footer-link-row-gap-sp: 12px; // SP の 2 行目まで（ベースライン 196）
 $footer-link-col-width-sp: 69px; // SP の左の列の幅（2 列の全体を中央に置き、375px のとき x 約 89 と 167。カンプの 114・192 との差は意図した差）
 $footer-link-col-gap-sp: 9px;
-$footer-link-gap-pc: 30px;
-$footer-copyright-margin-top-sp: 35px; // リンクの下からコピーライトの行の上端まで（ベースライン 222）
-$footer-copyright-margin-top-pc: 14px; // 同（ベースライン 175）
+$footer-link-gap-pc: 32px;
+$footer-copyright-margin-top-sp: 30px; // リンクの下からコピーライトの行の上端まで（ベースライン 244）
+$footer-copyright-margin-top-pc: 24px; // 同（ベースライン 206）
 
 // 商品カード（PR #13。y はカードの上端が 0。SP は 1023px まで、PC は 1024px から）
 $product-card-radius: 6px;
