@@ -51,6 +51,7 @@
 	// 商品カードを置く入れ物（カードの背景が白のため、灰色の上に置く）
 	&__card {
 		display: flex;
+		width: 100%;
 		max-width: $styleguide-card-width + $space-unit * 4;
 		padding: $space-unit * 2;
 		background-color: $color-border;

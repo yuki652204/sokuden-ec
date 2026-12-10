@@ -7,5 +7,7 @@
 	{ "id": "06", "model": "SG2530", "price_yen": 2980, "image": "product-06.svg", "is_on_sale": true },
 	{ "id": "07", "model": "SD200", "price_yen": 2980, "image": "product-07.svg", "is_on_sale": true },
 	{ "id": "08", "model": "446SD", "price_yen": 2980, "image": "product-08.svg", "is_on_sale": true },
-	{ "id": "09", "model": "SD0516", "price_yen": 2980, "image": "product-09.svg", "is_on_sale": true }
+	{ "id": "09", "model": "SD0516", "price_yen": 2980, "image": "product-09.svg", "is_on_sale": true },
+	{ "id": "10", "model": "550SD", "price_yen": 2980, "image": "product-10.svg", "is_on_sale": false },
+	{ "id": "11", "model": "SG2540", "price_yen": 2980, "image": "product-11.svg", "is_on_sale": false }
 ]

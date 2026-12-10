@@ -1,0 +1,5 @@
+[
+	{ "rank": 1, "label": "おすすめ", "product_id": "03", "rating": 5, "review_count": 120 },
+	{ "rank": 2, "label": "ハイパワー", "product_id": "10", "rating": 4, "review_count": 100 },
+	{ "rank": 3, "label": "最軽量", "product_id": "11", "rating": 4, "review_count": 98 }
+]

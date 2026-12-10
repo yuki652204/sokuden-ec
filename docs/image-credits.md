@@ -27,7 +27,7 @@
 
 | ファイル | 出典 |
 | --- | --- |
-| `product-01.svg`〜`product-09.svg` | 商品イラスト：自作 |
+| `product-01.svg`〜`product-11.svg` | 商品イラスト：自作 |
 
-- 取得日：2026-12-10（`product-illustrations.zip` から）
+- 取得日：2026-12-10（`product-illustrations-v2.zip` から。01〜09 は `product-illustrations.zip` の版を差し替えた）
 - 加工：なし

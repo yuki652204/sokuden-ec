@@ -81,3 +81,166 @@
 		font-weight: $font-weight-regular;
 	}
 }
+
+// ランキング用。順位の三角・ラベル・星を足し、画像の範囲と型番の位置を変える
+.product-card--ranked {
+	position: relative;
+	padding-bottom: 0; // 星の下端がカードの下端
+
+	.product-card__media {
+		height: $product-card-ranked-media-height-sp;
+		margin-top: $product-card-ranked-media-top-sp;
+		aspect-ratio: auto;
+
+		@include lg {
+			height: $product-card-ranked-media-height-lg;
+			margin-top: $product-card-ranked-media-top-lg;
+		}
+	}
+
+	.product-card__model {
+		margin-top: $product-card-ranked-model-top-sp;
+
+		@include lg {
+			margin-top: $product-card-model-top-lg;
+		}
+	}
+}
+
+.product-card {
+	// 順位の三角（左上）。画像の上に重ねる
+	&__rank {
+		position: absolute;
+		top: 0;
+		left: 0;
+		z-index: 1;
+		width: $rank-badge-width-sp;
+		height: $rank-badge-height-sp;
+		margin: 0;
+		clip-path: polygon(0 0, 100% 0, 0 100%);
+
+		@include lg {
+			width: $rank-badge-width-lg;
+			height: $rank-badge-height-lg;
+		}
+
+		&--1 {
+			background-color: $color-rank-1;
+		}
+
+		&--2 {
+			background-color: $color-rank-2;
+		}
+
+		&--3 {
+			background-color: $color-rank-3;
+		}
+	}
+
+	&__rank-number {
+		position: absolute;
+		top: $rank-number-top-sp;
+		left: $rank-number-left-sp;
+		color: $color-rank-number;
+		font-family: $font-family-product-latin;
+		font-size: $font-size-rank-sp;
+		font-weight: $font-weight-bold;
+		line-height: $line-height-none;
+
+		@include lg {
+			top: $rank-number-top-lg;
+			left: $rank-number-left-lg;
+			font-size: $font-size-rank-lg;
+		}
+	}
+
+	// ラベル。1024px から、三角の右端からカードの右端までの中央に出す
+	&__label {
+		display: none;
+
+		@include lg {
+			position: absolute;
+			top: $rank-label-top-lg;
+			right: 0;
+			left: $rank-badge-width-lg;
+			display: block;
+			margin: 0;
+			color: $color-text-strong;
+			font-size: $font-size-rank-label;
+			font-weight: $font-weight-medium;
+			line-height: $line-height-none;
+			text-align: center;
+			white-space: nowrap;
+		}
+	}
+
+	&__rating {
+		display: flex;
+		align-items: center;
+		gap: $star-gap-sp;
+		margin: $rating-top-sp 0 0;
+
+		@include lg {
+			gap: $star-gap-lg;
+			margin-top: $rating-top-lg;
+			// 星の左端は型番より右（x 30）
+			padding-left: $rating-inset-lg - $product-card-inset-lg;
+		}
+	}
+
+	&__stars {
+		display: flex;
+		gap: $star-gap-sp;
+
+		@include lg {
+			gap: $star-gap-lg;
+		}
+	}
+
+	&__star {
+		display: block;
+		width: $star-size-sp;
+		height: $star-size-sp;
+		fill: $color-star;
+		stroke: $color-star-stroke;
+		stroke-width: $star-stroke-width;
+		stroke-linejoin: round; // 先のとがった角で縁が箱の外へ伸びないように
+
+		@include lg {
+			width: $star-size-lg;
+			height: $star-size-lg;
+		}
+
+		&--empty {
+			fill: $color-star-empty;
+			stroke: $color-star-empty-stroke;
+		}
+	}
+
+	// 星の大きさ（12px / 23px）にかかわらず、縁を 1px にする
+	&__star-shape {
+		vector-effect: non-scaling-stroke;
+	}
+
+	&__review-count {
+		color: $color-review-count;
+		font-family: $font-family-product-latin;
+		font-size: $font-size-review-count-sp;
+		font-weight: $font-weight-regular;
+		line-height: $line-height-none;
+
+		@include lg {
+			font-size: $font-size-review-count-lg;
+		}
+	}
+
+	// 画面には出さず、読み上げだけする
+	&__sr-only {
+		position: absolute;
+		width: $sr-only-size;
+		height: $sr-only-size;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+}

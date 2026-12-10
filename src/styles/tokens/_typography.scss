@@ -40,3 +40,10 @@ $font-family-product-latin: 'Inter', $font-family-base; // 型番・価格（Int
 $font-size-product-sp: 14px; // 型番・価格
 $font-size-product-lg: 15px;
 $font-size-tax-note: 11px; // 価格の「（税込）」
+
+// ランキング（PR #14）
+$font-size-rank-sp: 20px; // 順位の数字
+$font-size-rank-lg: 24px;
+$font-size-rank-label: 32px; // PC のラベル（Noto Sans JP 500）
+$font-size-review-count-sp: 11px; // 評価の件数（Inter 400）
+$font-size-review-count-lg: 15px;
