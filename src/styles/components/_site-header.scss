@@ -2,6 +2,11 @@
 @use '../tools/media' as *;
 
 // ヘッダーは中身が約 865px 必要なため、$bp-pc ではなく $bp-lg（1024px）で PC 表示に切り替える
+// 縦の位置はカンプの座標（ヘッダーの上端が y = 0）に合わせ、各部品の上端をトークンで決める
+
+// カート・メニューの押せる範囲（44px）と見た目の差の半分
+$cart-hit-inset: ($tap-target-min - $header-cart-icon-size) * 0.5;
+$menu-hit-inset: ($tap-target-min - $header-menu-width) * 0.5;
 
 .site-header {
 	background-color: $color-bg;
@@ -9,7 +14,7 @@
 
 	&__inner {
 		display: flex;
-		align-items: center;
+		align-items: flex-start;
 		justify-content: space-between;
 		// ヘッダーは横幅いっぱい（本文の $content-max-width には合わせない）
 		height: $header-height-sp;
@@ -22,15 +27,22 @@
 	}
 
 	&__logo {
-		white-space: nowrap;
-		color: inherit;
+		margin-top: $header-logo-top-sp;
+		color: $color-text-strong;
 		font-size: $font-size-logo-sp;
 		font-weight: $font-weight-bold;
+		line-height: 1;
 		text-decoration: none;
+		white-space: nowrap;
 
 		@include lg {
+			margin-top: $header-logo-top-pc;
 			font-size: $font-size-logo;
 		}
+	}
+
+	&__logo-latin {
+		font-family: $font-family-logo-latin;
 	}
 
 	// PC 用（ナビ・ログイン）
@@ -39,35 +51,50 @@
 
 		@include lg {
 			display: flex;
-			align-items: center;
-			gap: $space-unit * 6;
+			align-items: flex-start;
+			gap: $header-nav-gap;
 		}
 	}
 
 	&__nav-list {
 		display: flex;
-		gap: $space-unit * 6;
-		margin: 0;
+		gap: $header-nav-gap;
+		margin: $header-nav-top-pc 0 0;
 		padding: 0;
+		line-height: 1;
 		list-style: none;
 	}
 
 	&__nav-link {
-		white-space: nowrap;
-		color: inherit;
-		font-size: $font-size-base;
+		color: $color-text;
+		font-size: $font-size-nav;
+		font-weight: $font-weight-regular;
+		line-height: 1;
 		text-decoration: none;
+		white-space: nowrap;
 
 		&:hover {
 			text-decoration: underline;
 		}
 	}
 
-	// SP 用（カート・ハンバーガー）
+	// ログイン（Button --primary --sm に、ヘッダー用の大きさを重ねる）
+	&__login.button {
+		width: $header-login-width;
+		margin-top: $header-login-top-pc;
+		padding-inline: 0;
+		border-radius: $header-login-radius;
+		font-size: $font-size-header-login;
+	}
+
+	// SP 用（カート・ハンバーガー）。押せる範囲は 44px、見た目の位置は変えない
 	&__sp {
 		display: flex;
-		align-items: center;
-		gap: $header-sp-actions-gap;
+		align-items: flex-start;
+		gap: $header-sp-actions-gap - $cart-hit-inset - $menu-hit-inset;
+		margin-top: $header-sp-actions-top;
+		// メニューの押せる範囲を右の余白へはみ出させ、線の右端を余白の内側にそろえる
+		margin-right: -$menu-hit-inset;
 
 		@include lg {
 			display: none;
@@ -76,22 +103,24 @@
 
 	&__cart {
 		position: relative;
-		display: block;
-		width: $icon-size;
-		height: $icon-size;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: $tap-target-min;
+		height: $tap-target-min;
 		color: $color-text;
 	}
 
 	&__cart-icon {
 		display: block;
-		width: 100%;
-		height: 100%;
+		width: $header-cart-icon-size;
+		height: $header-cart-icon-size;
 	}
 
 	&__cart-badge {
 		position: absolute;
-		top: -($badge-size * 0.5);
-		left: $cart-badge-offset-x;
+		top: $cart-hit-inset + $cart-badge-offset-y;
+		left: $cart-hit-inset + $cart-badge-offset-x;
 		min-width: $badge-size;
 		height: $badge-size;
 		padding-inline: $space-unit * 0.5;
@@ -107,10 +136,11 @@
 	&__menu-button {
 		display: flex;
 		flex-direction: column;
+		align-items: center;
 		justify-content: center;
-		gap: $space-unit * 0.75;
-		width: $header-menu-width;
-		height: $icon-size;
+		gap: $header-menu-line-gap;
+		width: $tap-target-min;
+		height: $tap-target-min;
 		padding: 0;
 		border: 0;
 		background: none;
@@ -120,7 +150,7 @@
 
 	&__menu-line {
 		display: block;
-		width: 100%;
+		width: $header-menu-width;
 		height: $icon-stroke-width;
 		border-radius: $icon-stroke-width;
 		background-color: currentColor;
