@@ -1,0 +1,26 @@
+---
+import '@fontsource/noto-sans-jp/900.css';
+import '../styles/components/_hero.scss';
+import type { Campaign } from '../data/campaign';
+
+interface Props {
+	campaign: Campaign;
+}
+
+const { campaign } = Astro.props;
+---
+
+<section class="hero" aria-labelledby="hero-title">
+	<!-- 背景は飾りなので読み上げない -->
+	<div class="hero__bg" aria-hidden="true">
+		<img class="hero__image" src="/images/hero/log-cutting.svg" alt="" width="720" height="463" decoding="async" />
+		<img class="hero__image" src="/images/hero/forest-felling.svg" alt="" width="720" height="463" decoding="async" />
+	</div>
+
+	<h1 class="hero__title" id="hero-title">
+		<span class="hero__period">{campaign.period}</span>
+		<span class="hero__catch">{campaign.catch.before}<span class="hero__em">{campaign.catch.emphasis}</span>{campaign.catch.after}</span>
+	</h1>
+
+	<a class="hero__button" href={campaign.cta.href}>{campaign.cta.label}</a>
+</section>

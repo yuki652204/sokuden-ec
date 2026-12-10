@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 463" preserveAspectRatio="xMidYMid slice">
+	<!-- 森の中の伐採作業（自作のイラスト。ロゴ・文字なし） -->
+	<defs>
+		<linearGradient id="ff-sky" x1="0" y1="0" x2="0" y2="1">
+			<stop offset="0" stop-color="#3D5A47"/>
+			<stop offset="1" stop-color="#22382B"/>
+		</linearGradient>
+		<linearGradient id="ff-light" x1="0" y1="0" x2="1" y2="1">
+			<stop offset="0" stop-color="#C9D9A8" stop-opacity="0.35"/>
+			<stop offset="1" stop-color="#C9D9A8" stop-opacity="0"/>
+		</linearGradient>
+	</defs>
+	<rect width="720" height="463" fill="url(#ff-sky)"/>
+	<!-- 木漏れ日 -->
+	<path d="M420 0 H520 L330 463 H200Z" fill="url(#ff-light)"/>
+	<!-- 遠くの木 -->
+	<g fill="#2B4535">
+		<path d="M30 330 L80 90 L130 330Z"/><path d="M110 330 L170 60 L230 330Z"/>
+		<path d="M520 330 L580 70 L640 330Z"/><path d="M610 330 L670 110 L730 330Z"/>
+	</g>
+	<!-- 手前の木 -->
+	<g fill="#1F3426">
+		<rect x="60" y="120" width="30" height="240"/>
+		<path d="M10 220 L75 20 L140 220Z"/>
+		<rect x="640" y="140" width="34" height="230"/>
+		<path d="M590 240 L657 30 L724 240Z"/>
+	</g>
+	<!-- 地面 -->
+	<path d="M0 340 Q200 320 380 335 T720 330 V463 H0Z" fill="#3A3B25"/>
+	<path d="M0 395 Q240 380 460 392 T720 388 V463 H0Z" fill="#2C2D1C"/>
+	<!-- 倒れかけの木 -->
+	<g transform="rotate(14 330 350)">
+		<rect x="312" y="40" width="36" height="300" fill="#6E5236"/>
+		<path d="M262 150 L330 -10 L398 150Z" fill="#2F5138"/>
+		<path d="M252 230 L330 60 L408 230Z" fill="#355A3F"/>
+	</g>
+	<!-- 切り株と受け口 -->
+	<rect x="306" y="330" width="48" height="30" fill="#6E5236"/>
+	<ellipse cx="330" cy="330" rx="24" ry="7" fill="#D8BC8C"/>
+	<!-- 作業する人（ヘルメット・防護服） -->
+	<g>
+		<circle cx="452" cy="232" r="17" fill="#C9A27A"/>
+		<path d="M432 228 Q452 196 472 228Z" fill="#E3D9A0"/>
+		<rect x="428" y="226" width="48" height="6" rx="3" fill="#C9BE82"/>
+		<rect x="434" y="250" width="40" height="70" rx="12" fill="#55606B"/>
+		<rect x="436" y="316" width="16" height="56" rx="6" fill="#3E4650"/>
+		<rect x="456" y="316" width="16" height="56" rx="6" fill="#3E4650"/>
+		<path d="M436 266 L396 300" stroke="#55606B" stroke-width="14" stroke-linecap="round"/>
+		<path d="M470 266 L410 312" stroke="#55606B" stroke-width="14" stroke-linecap="round"/>
+		<!-- チェーンソー（架空の形・配色） -->
+		<g transform="rotate(12 380 312)">
+			<rect x="372" y="296" width="54" height="32" rx="10" fill="#6B5B95"/>
+			<rect x="300" y="305" width="78" height="14" rx="7" fill="#8E969C"/>
+		</g>
+	</g>
+	<!-- 飛ぶおがくず -->
+	<g fill="#D9BC8A">
+		<circle cx="356" cy="318" r="3"/><circle cx="366" cy="304" r="2"/><circle cx="348" cy="300" r="2"/><circle cx="372" cy="322" r="2"/>
+	</g>
+</svg>

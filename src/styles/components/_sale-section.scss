@@ -1,0 +1,24 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+.sale-section {
+	max-width: $home-content-max-width + $gutter-pc * 2;
+	margin-inline: auto;
+	padding: $home-heading-top-sp $gutter-home-sp ($space-unit * 5);
+
+	@include pc {
+		padding: $home-heading-top-pc $gutter-pc ($space-unit * 5);
+	}
+
+	&__title {
+		margin: 0;
+		color: $color-text;
+		font-size: $font-size-h2;
+		font-weight: $font-weight-bold; // 仮
+		line-height: $line-height-tight;
+
+		@include pc {
+			font-size: $font-size-h2-pc;
+		}
+	}
+}

@@ -1,7 +1,11 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/Hero.astro';
+import SaleSection from '../components/SaleSection.astro';
+import { campaign } from '../data/campaign';
 ---
 
 <BaseLayout title="ホーム">
-	<h1>Astro</h1>
+	<Hero campaign={campaign} />
+	<SaleSection />
 </BaseLayout>
