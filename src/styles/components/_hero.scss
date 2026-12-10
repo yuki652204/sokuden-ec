@@ -72,10 +72,15 @@
 		font-size: $font-size-hero-sp;
 		font-weight: $font-weight-black;
 
+		// 768〜1023px は左端を 40 にそろえ、1024px から 108
 		@include pc {
 			top: $hero-title-top-pc;
-			left: $hero-inset-pc;
+			left: $gutter-pc;
 			font-size: $font-size-hero-pc;
+		}
+
+		@include lg {
+			left: $hero-inset-pc;
 		}
 	}
 
@@ -124,7 +129,7 @@
 		background-color: $color-hero-button-bg-sp;
 		color: $color-hero-button-text-sp;
 		font-size: $font-size-hero-button;
-		line-height: 1;
+		line-height: $line-height-none;
 		text-decoration: none;
 		white-space: nowrap;
 
@@ -142,7 +147,7 @@
 
 		@include pc {
 			top: $hero-button-top-pc;
-			left: $hero-inset-pc;
+			left: $gutter-pc;
 			width: $hero-button-width-pc;
 			height: $hero-button-height-pc;
 			border-radius: $radius;
@@ -152,6 +157,10 @@
 			&::before {
 				content: none;
 			}
+		}
+
+		@include lg {
+			left: $hero-inset-pc;
 		}
 	}
 }

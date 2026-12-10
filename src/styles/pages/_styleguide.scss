@@ -48,6 +48,14 @@
 		max-width: $content-max-width * 0.5;
 	}
 
+	// 商品カードを置く入れ物（カードの背景が白のため、灰色の上に置く）
+	&__card {
+		display: flex;
+		max-width: $styleguide-card-width + $space-unit * 4;
+		padding: $space-unit * 2;
+		background-color: $color-border;
+	}
+
 	// FormField --half を 2 つ並べる入れ物
 	&__half-row {
 		display: flex;

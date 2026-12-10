@@ -1,0 +1,19 @@
+---
+import '../styles/components/_product-grid.scss';
+import ProductCard from './ProductCard.astro';
+import type { Product } from '../data/products';
+
+interface Props {
+	products: Product[];
+}
+
+const { products } = Astro.props;
+---
+
+<ul class="product-grid">
+	{products.map((product) => (
+		<li class="product-grid__item">
+			<ProductCard product={product} />
+		</li>
+	))}
+</ul>

@@ -3,6 +3,8 @@ import '../styles/pages/_styleguide.scss';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Button from '../components/Button.astro';
 import FormField from '../components/FormField.astro';
+import ProductCard from '../components/ProductCard.astro';
+import { products } from '../data/products';
 ---
 
 <BaseLayout title="スタイルガイド">
@@ -40,6 +42,14 @@ import FormField from '../components/FormField.astro';
 			<Button block>カートに入れる</Button>
 			<p class="styleguide__caption">--block --outline</p>
 			<Button block variant="outline">お気に入りに追加</Button>
+		</section>
+
+		<section class="styleguide__section" aria-labelledby="sg-product-card">
+			<h2 class="styleguide__heading" id="sg-product-card">商品カード（ProductCard / .product-card）</h2>
+			<p class="styleguide__caption">幅 255px（1024px 以上は PC、それ未満は SP の文字の大きさと画像の縦横比）。背景が白のため、確認用に灰色の上に置く</p>
+			<div class="styleguide__card">
+				<ProductCard product={products[0]} />
+			</div>
 		</section>
 
 		<section class="styleguide__section" aria-labelledby="sg-form-field">

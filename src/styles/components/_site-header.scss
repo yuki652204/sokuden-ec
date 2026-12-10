@@ -20,6 +20,11 @@ $menu-hit-inset: ($tap-target-min - $header-menu-width) * 0.5;
 		height: $header-height-sp;
 		padding-inline: $gutter-header-sp;
 
+		// 768〜1023px：ヒーロー・見出し・一覧の左端 40 にそろえる
+		@include pc {
+			padding-inline: $gutter-pc;
+		}
+
 		@include lg {
 			height: $header-height-pc;
 			padding-inline: $gutter-header-pc;
@@ -31,7 +36,7 @@ $menu-hit-inset: ($tap-target-min - $header-menu-width) * 0.5;
 		color: $color-text-strong;
 		font-size: $font-size-logo-sp;
 		font-weight: $font-weight-bold;
-		line-height: 1;
+		line-height: $line-height-none;
 		text-decoration: none;
 		white-space: nowrap;
 
@@ -61,7 +66,7 @@ $menu-hit-inset: ($tap-target-min - $header-menu-width) * 0.5;
 		gap: $header-nav-gap;
 		margin: $header-nav-top-pc 0 0;
 		padding: 0;
-		line-height: 1;
+		line-height: $line-height-none;
 		list-style: none;
 	}
 
@@ -69,7 +74,7 @@ $menu-hit-inset: ($tap-target-min - $header-menu-width) * 0.5;
 		color: $color-text;
 		font-size: $font-size-nav;
 		font-weight: $font-weight-regular;
-		line-height: 1;
+		line-height: $line-height-none;
 		text-decoration: none;
 		white-space: nowrap;
 

@@ -1,0 +1,83 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+// 商品カード。縦の位置はカンプの座標（カードの上端が y = 0）に合わせている
+// 〜1023px は SP の値、1024px からは PC の値
+.product-card {
+	display: flex;
+	flex-direction: column;
+	width: 100%;
+	overflow: hidden; // 角丸の内側に画像を収める
+	padding-bottom: $product-card-bottom-sp;
+	border-radius: $product-card-radius;
+	background-color: $color-product-card-bg;
+
+	@include lg {
+		padding-bottom: $product-card-bottom-lg;
+	}
+
+	// 画像の範囲（上端から区切り線まで）。SP は幅に合わせて 5:4、PC は高さ固定
+	&__media {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		aspect-ratio: $product-card-image-aspect-ratio;
+
+		@include lg {
+			height: $product-card-image-height-lg;
+			aspect-ratio: auto;
+		}
+	}
+
+	// 縦横比を変えずに、範囲の中央に置く
+	&__image {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+	}
+
+	&__body {
+		padding-inline: $product-card-inset-sp;
+		border-top: $border-width solid $color-product-card-divider;
+
+		@include lg {
+			padding-inline: $product-card-inset-lg;
+		}
+	}
+
+	&__model {
+		margin: $product-card-model-top-sp 0 0;
+		color: $color-product-model;
+		font-family: $font-family-product-latin;
+		font-size: $font-size-product-sp;
+		font-weight: $font-weight-regular;
+		line-height: $line-height-none;
+		overflow-wrap: anywhere;
+
+		@include lg {
+			margin-top: $product-card-model-top-lg;
+			font-size: $font-size-product-lg;
+		}
+	}
+
+	&__price {
+		margin: $product-card-price-gap-sp 0 0;
+		color: $color-product-price;
+		font-family: $font-family-product-latin;
+		font-size: $font-size-product-sp;
+		font-weight: $font-weight-bold;
+		line-height: $line-height-none;
+
+		@include lg {
+			margin-top: $product-card-price-gap-lg;
+			font-size: $font-size-product-lg;
+		}
+	}
+
+	&__tax {
+		font-family: $font-family-base;
+		font-size: $font-size-tax-note;
+		font-weight: $font-weight-regular;
+	}
+}

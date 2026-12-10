@@ -1,0 +1,24 @@
+---
+import '../styles/components/_product-card.scss';
+import { Image } from 'astro:assets';
+import { formatPriceYen, type Product } from '../data/products';
+
+interface Props {
+	product: Product;
+}
+
+const { product } = Astro.props;
+---
+
+<!-- 詳細ページがまだないため、リンクにしない -->
+<div class="product-card">
+	<div class="product-card__media">
+		<Image class="product-card__image" src={product.imageSrc} alt={`${product.model} の商品イメージ`} />
+	</div>
+	<div class="product-card__body">
+		<h3 class="product-card__model">{product.model}</h3>
+		<p class="product-card__price">
+			{formatPriceYen(product.price_yen)}<span class="product-card__tax">（税込）</span>
+		</p>
+	</div>
+</div>

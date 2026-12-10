@@ -21,6 +21,10 @@ $color-input-border: #828282; // 入力欄の枠
 $color-placeholder: #737373; // 入力欄のプレースホルダー（入力済みの文字 #333333 と見分けられ、白背景で 4.5 以上）
 $color-error: #C62828; // エラーの枠と文章（暫定）
 $color-text-strong: #000000; // ロゴ・見出し・フッターのリンク
+$color-product-card-bg: #FFFFFF;
+$color-product-card-divider: #E4E4E4; // 商品カードの画像と文字の区切り線
+$color-product-model: #545454; // 商品カードの型番
+$color-product-price: #1C1C1C; // 商品カードの価格
 $color-focus-ring-inverse: #FFFFFF; // 暗い背景の上のフォーカス枠
 $color-hero-text: #FFFFFF; // ヒーローの文言
 $color-hero-overlay: rgba(0, 0, 0, 0.45); // ヒーローの写真に重ねる黒い膜（白文字と 3:1 以上）
