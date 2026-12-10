@@ -11,8 +11,10 @@ $color-rank-1: #F2C94C;
 $color-rank-2: #BDBDBD;
 $color-rank-3: #E2A225;
 $color-rank-number: #1C1C1C; // 順位の数字
-$color-star: #EF9E25;
-$color-star-empty: #969696; // 足りない分の星
+$color-star: #EF9E25; // 付いている星の中
+$color-star-stroke: #A86400; // 付いている星の縁（白い背景と 4.68:1。WCAG 2.1 の図形の基準 3 以上）
+$color-star-empty: #FFFFFF; // 足りない星の中
+$color-star-empty-stroke: #767676; // 足りない星の縁（白い背景と 4.54:1）
 $color-review-count: #616161; // 評価の件数
 $color-bg-inverse: #333333; // 濃い背景用
 $color-text-inverse: #FFFFFF; // 濃い背景の上の文字用

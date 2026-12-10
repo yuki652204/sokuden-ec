@@ -43,7 +43,11 @@ const stars = Array.from({ length: RATING_MAX }, (_, i) => (ranking ? i < rankin
 							viewBox="0 0 24 24"
 							focusable="false"
 						>
-							<path d="M12 .8l3.4 7.1 7.8 1-5.7 5.4 1.4 7.7L12 18.3 5.1 22l1.4-7.7L.8 8.9l7.8-1z" />
+							<!-- 縁（1px）が箱からはみ出さないよう、星の形を 1 単位ずつ内側に寄せている -->
+							<path
+								class="product-card__star-shape"
+								d="M12 1.01 15.33 7.97 22.98 8.95 17.39 14.24 18.76 21.79 12 18.16 5.24 21.79 6.61 14.24 1.02 8.95 8.67 7.97z"
+							/>
 						</svg>
 					))}
 				</span>

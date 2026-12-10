@@ -135,6 +135,7 @@ $rating-top-lg: 46px; // 同（星 y 341）
 $rating-inset-lg: 30px; // PC の星の左端（SP は型番と同じ $product-card-inset-sp）
 $star-size-sp: 12px;
 $star-size-lg: 23px;
+$star-stroke-width: 1px; // 星の縁（縁を含めて $star-size-sp / -lg に収める）
 $star-gap-sp: 4px; // 星どうし、星と件数のすき間
 $star-gap-lg: 8px;
 $styleguide-card-width: 255px; // /styleguide で商品カードを置く幅

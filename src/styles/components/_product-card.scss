@@ -202,6 +202,9 @@
 		width: $star-size-sp;
 		height: $star-size-sp;
 		fill: $color-star;
+		stroke: $color-star-stroke;
+		stroke-width: $star-stroke-width;
+		stroke-linejoin: round; // 先のとがった角で縁が箱の外へ伸びないように
 
 		@include lg {
 			width: $star-size-lg;
@@ -210,7 +213,13 @@
 
 		&--empty {
 			fill: $color-star-empty;
+			stroke: $color-star-empty-stroke;
 		}
+	}
+
+	// 星の大きさ（12px / 23px）にかかわらず、縁を 1px にする
+	&__star-shape {
+		vector-effect: non-scaling-stroke;
 	}
 
 	&__review-count {
