@@ -4,6 +4,7 @@
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
+	gap: $button-icon-gap; // 絵（.button__icon）と文字のすき間
 	height: $button-height;
 	padding-inline: $space-unit * 5;
 	border: $border-width solid transparent;
@@ -43,6 +44,19 @@
 
 	&--sm {
 		height: $button-height-sm;
+	}
+
+	// 文字の間隔を広げたときに伸びるよう、高さは最低の値にする（WCAG 2.1 1.4.12）
+	&--lg {
+		height: auto;
+		min-height: $button-height-lg;
+	}
+
+	// 文字の左の絵（カート・ハートなど）。色は文字と同じ
+	&__icon {
+		flex-shrink: 0;
+		width: $button-icon-size;
+		height: $button-icon-size;
 	}
 
 	// PC ヘッダーのログイン用（幅を決め、文字を大きく、角を小さく）

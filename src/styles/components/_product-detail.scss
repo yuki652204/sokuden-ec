@@ -1,0 +1,239 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+// 商品詳細。縦の位置はカンプの座標（ヘッダーの下端が y = 0）に合わせ、各部品の上の余白で決める
+// 〜767px：1 列（SP の値）。768px〜：左に画像、右の列に文字（PC の文字と縦の位置）。1024px〜：列の幅が PC の値
+.product-detail {
+	display: grid;
+	grid-template-areas:
+		'name'
+		'price'
+		'media'
+		'description'
+		'purchase';
+	max-width: $product-grid-max-width + $gutter-home-lg * 2;
+	margin: 0 auto;
+	padding-inline: $gutter-home-sp;
+
+	@include pc {
+		// 画像は 4 行にまたがる。最後の行（1fr）が、画像と右の列の高さの差を受け持つ
+		grid-template-areas:
+			'media name'
+			'media price'
+			'media description'
+			'media purchase';
+		grid-template-rows: auto auto auto 1fr;
+		grid-template-columns: minmax(0, 1fr) $product-detail-aside-width-pc;
+		column-gap: $product-detail-column-gap-pc;
+		margin-top: $product-detail-top-pc;
+		padding-inline: $gutter-pc;
+	}
+
+	@include lg {
+		grid-template-columns: minmax(0, $product-detail-media-width-lg) $product-detail-aside-width-lg;
+		column-gap: $product-detail-column-gap-lg;
+		padding-inline: $gutter-home-lg;
+	}
+
+	&__name {
+		grid-area: name;
+		margin: $product-detail-name-top-sp 0 0;
+		color: $color-product-name-sp;
+		font-size: $font-size-product-name-sp;
+		font-weight: $font-weight-regular;
+		line-height: $line-height-none;
+		overflow-wrap: anywhere;
+
+		@include pc {
+			min-height: $product-detail-name-min-height-pc;
+			margin-top: $product-detail-name-top-pc;
+			color: $color-product-name-pc;
+			font-size: $font-size-product-name-pc;
+			font-weight: $font-weight-bold;
+		}
+	}
+
+	// 書き方は商品カードと同じ（Inter 700、「（税込）」は小さく）
+	&__price {
+		grid-area: price;
+		margin: $product-detail-price-top-sp 0 0;
+		color: $color-product-price;
+		font-family: $font-family-product-latin;
+		font-size: $font-size-product-detail-price;
+		font-weight: $font-weight-bold;
+		line-height: $line-height-none;
+
+		@include pc {
+			margin-top: 0;
+		}
+	}
+
+	&__tax {
+		font-family: $font-family-base;
+		font-size: $font-size-tax-note;
+		font-weight: $font-weight-regular;
+	}
+
+	// 画像の枠。SP は正方形、768px〜は 573:571
+	&__media {
+		display: flex;
+		grid-area: media;
+		align-items: center;
+		align-self: start;
+		justify-content: center;
+		margin-top: $product-detail-media-top-sp;
+		aspect-ratio: 1;
+		background-color: $color-product-detail-media-bg;
+
+		@include pc {
+			margin-top: 0;
+			aspect-ratio: $product-detail-media-aspect-ratio-pc;
+		}
+	}
+
+	// 縦横比を変えずに、枠の中央に置く
+	&__image {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+	}
+
+	&__description {
+		grid-area: description;
+		margin-top: $product-detail-description-top-sp;
+		color: $color-product-description-sp;
+		font-size: $font-size-product-description-sp;
+
+		@include pc {
+			margin-top: $product-detail-description-top-pc;
+			color: $color-product-description-pc;
+			font-size: $font-size-product-description-pc;
+		}
+	}
+
+	&__heading {
+		margin: 0;
+		font-size: inherit;
+		font-weight: $font-weight-regular;
+		line-height: $line-height-none;
+	}
+
+	// 仕様。〜1023px は 1 列 6 行、1024px〜は 2 列 3 行（列ごとに上から順）
+	&__specs {
+		display: grid;
+		margin: $product-detail-spec-top-sp 0 0;
+		line-height: $line-height-product-spec;
+
+		@include pc {
+			margin-top: $product-detail-spec-top-pc;
+		}
+
+		@include lg {
+			grid-template-rows: repeat(3, auto);
+			grid-auto-flow: column;
+			column-gap: $product-detail-spec-column-gap-lg;
+			justify-content: start;
+		}
+	}
+
+	&__spec {
+		display: flex;
+		gap: $product-detail-spec-term-gap;
+	}
+
+	&__spec-term {
+		flex-shrink: 0;
+	}
+
+	&__spec-value {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+
+	&__purchase {
+		grid-area: purchase;
+		align-self: start;
+	}
+
+	// 数量。「数量」の左端から入力欄の左端までの幅を決め、入力欄の上下の中央に「数量」を置く
+	&__quantity {
+		display: flex;
+		align-items: flex-start;
+		margin-top: $product-detail-quantity-top-sp;
+
+		@include pc {
+			margin-top: $product-detail-quantity-top-pc;
+		}
+	}
+
+	&__quantity-label {
+		flex-shrink: 0;
+		min-width: $quantity-label-width-sp;
+		margin-top: $quantity-label-top-sp;
+		color: $color-text;
+		font-size: $font-size-quantity-label-sp;
+		font-weight: $font-weight-bold;
+		line-height: $line-height-none;
+
+		@include pc {
+			min-width: $quantity-label-width-pc;
+			margin-top: $quantity-label-top-pc;
+			font-size: $font-size-quantity-label-pc;
+		}
+	}
+
+	&__quantity-input {
+		width: $quantity-input-width;
+		min-height: $quantity-input-height-sp;
+		padding: 0 $space-unit * 0.5;
+		border: $border-width solid $color-quantity-border;
+		border-radius: $radius;
+		background-color: $color-bg;
+		color: $color-text;
+		font-family: inherit;
+		font-size: $font-size-input-sp;
+		text-align: center;
+
+		@include pc {
+			min-height: $quantity-input-height-pc;
+		}
+
+		&[aria-invalid='true'] {
+			border-color: $color-error;
+		}
+	}
+
+	&__error {
+		margin: $quantity-error-top 0 0;
+		color: $color-error;
+		font-size: $font-size-base;
+
+		&:empty {
+			display: none;
+		}
+	}
+
+	&__cart {
+		margin-top: $product-detail-cart-top-sp;
+
+		@include pc {
+			margin-top: $product-detail-cart-top-pc;
+		}
+	}
+
+	&__favorite {
+		margin-top: $product-detail-favorite-top;
+	}
+
+	// 読み上げのため、空のときも消さない（隠すと、文を入れたときに読み上げられないことがある）。空のときは高さ 0
+	&__status {
+		margin: $product-detail-status-top 0 0;
+		color: $color-text;
+		font-size: $font-size-base;
+
+		&:empty {
+			margin-top: 0;
+		}
+	}
+}

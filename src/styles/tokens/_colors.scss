@@ -39,3 +39,13 @@ $color-hero-button-text-sp: #1C1C1C;
 $color-hero-button-bg-pc: #FFFFFF;
 $color-hero-button-text-pc: #000000;
 $placeholder-opacity: 1; // プレースホルダーの不透明度（ブラウザが薄くしないように）
+
+// 商品詳細（PR #17）
+$color-breadcrumb-bg-sp: #F2F2F2; // SP のパンくずの帯
+$color-breadcrumb-text: #616161; // パンくずの文字（帯の上で 5.53:1、白の上で 6.19:1）
+$color-product-name-sp: #616161; // 商品名
+$color-product-name-pc: #1C1C1C;
+$color-product-detail-media-bg: #F8F8F8; // 画像の枠
+$color-product-description-sp: #000000; // 「商品説明」と仕様
+$color-product-description-pc: #545454;
+$color-quantity-border: #767676; // 数量の入力欄の枠（白の上で 4.54:1）

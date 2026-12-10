@@ -1,0 +1,48 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+// パンくず。SP は灰色の帯、768px からは帯なし。横の並びは商品詳細・ランキングと同じ
+.breadcrumb {
+	min-height: $breadcrumb-min-height-sp;
+	padding-top: $breadcrumb-top-sp;
+	background-color: $color-breadcrumb-bg-sp;
+	color: $color-breadcrumb-text;
+	font-size: $font-size-breadcrumb-sp;
+	line-height: $line-height-none;
+
+	@include pc {
+		min-height: 0;
+		padding-top: $breadcrumb-top-pc;
+		background-color: transparent;
+		font-size: $font-size-breadcrumb-pc;
+	}
+
+	&__list {
+		display: flex;
+		flex-wrap: wrap;
+		max-width: $product-grid-max-width + $gutter-home-lg * 2;
+		margin: 0 auto;
+		padding: 0 $gutter-home-sp;
+		list-style: none;
+
+		@include pc {
+			padding-inline: $gutter-pc;
+		}
+
+		@include lg {
+			padding-inline: $gutter-home-lg;
+		}
+	}
+
+	&__item {
+		display: flex;
+	}
+
+	&__separator {
+		margin-inline: $breadcrumb-separator-gap;
+	}
+
+	&__link {
+		color: inherit;
+	}
+}
