@@ -38,7 +38,7 @@
 		list-style: none;
 	}
 
-	// 押せる範囲（24px）。見た目のアイコンは中の丸
+	// 押せる範囲（アイコンと同じ 30px 四方）。アイコンは中央に置く
 	&__sns-link {
 		display: flex;
 		align-items: center;
@@ -48,25 +48,20 @@
 		text-decoration: none;
 	}
 
-	// 仮アイコン（丸）
+	// 公式素材。縦横比を保ったまま、30px 四方に収める（X は横が少し短い）
 	&__sns-icon {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: $sns-icon-size;
+		display: block;
+		width: auto;
+		max-width: $sns-icon-size;
 		height: $sns-icon-size;
-		border-radius: 50%;
-		background-color: $color-text-sub;
-		color: $color-text-inverse;
-		font-size: $font-size-xs;
-		font-weight: $font-weight-bold;
-		line-height: 1;
+		object-fit: contain;
 	}
 
 	&__links {
 		// SP：2 列（列の幅をそろえて中央に置く）
 		display: grid;
-		grid-template-columns: repeat(2, $footer-link-col-width-sp);
+		// 左の列は幅をそろえ、右の列は中身の幅にして、2 列の全体を中央に置く
+		grid-template-columns: $footer-link-col-width-sp auto;
 		justify-content: center;
 		gap: $footer-link-row-gap-sp $footer-link-col-gap-sp;
 		margin: $footer-links-margin-top-sp 0 0;
