@@ -12,13 +12,14 @@
 
 	&__title {
 		margin: 0;
-		color: $color-text;
+		color: $color-text-strong;
 		font-size: $font-size-h2;
-		font-weight: $font-weight-bold; // 仮
+		font-weight: $font-weight-medium;
 		line-height: $line-height-tight;
 
 		@include pc {
 			font-size: $font-size-h2-pc;
+			font-weight: $font-weight-black;
 		}
 	}
 }

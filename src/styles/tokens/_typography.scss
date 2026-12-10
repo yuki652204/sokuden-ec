@@ -4,13 +4,17 @@ $font-size-sm: 12px;
 $font-size-xs: 10px;
 $font-size-h2: 18px;
 $line-height-tight: 1.4;
-$font-size-logo: 28px; // PC ヘッダー・フッターのロゴ
-$font-size-logo-sp: 14px; // SP ヘッダーのロゴ
+$font-size-logo: 32px; // PC ヘッダー・フッターのロゴ
+$font-size-logo-sp: 15px; // SP ヘッダーのロゴ
 $font-weight-bold: 700;
 $font-size-input-sp: 16px; // SP の入力文字（16px 未満だと iPhone で入力時に画面が拡大される）
 $font-size-h2-pc: 24px; // PC のセクション見出し
 $font-weight-black: 900; // ヒーローの文言
-$font-family-display: 'Noto Sans JP', sans-serif; // ヒーローの文言（900 だけ読み込む）
+// 書体。読み込めないときは OS の標準書体で表示する
+$font-family-fallback: 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic', Meiryo, sans-serif;
+$font-family-base: 'Noto Sans JP Variable', $font-family-fallback; // サイト全体（太さ 100〜900 の可変書体）
+$font-family-logo-latin: 'Roboto', $font-family-base; // ロゴの「promotion」（Roboto 700 の latin だけ読み込む）
+$font-family-display: $font-family-base; // ヒーローの文言
 
 // ヒーロー（カンプの値）
 $font-size-hero-sp: 24px; // 1 行目と「なんと」「！」
@@ -23,3 +27,9 @@ $line-height-hero-period-sp: 32px; // 1 行目の行の高さ（SP はカンプ�
 $line-height-hero-catch-sp: 40px; // 2 行目の行の高さ（SP はカンプに指定なし。仮）
 $line-height-hero-pc: 60px; // 1 行目と「10%OFF」の行間
 $font-size-hero-button: 16px; // 「詳細はこちら」
+
+// 書体の差し替え（PR #11）
+$font-weight-regular: 400; // 本文・ナビ・ボタン「詳細はこちら」・フッターのリンク
+$font-weight-medium: 500; // SP のセクション見出し
+$font-size-nav: 16px; // PC ヘッダーのナビ
+$font-size-header-login: 16px; // PC ヘッダーのログイン

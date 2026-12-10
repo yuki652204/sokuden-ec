@@ -17,13 +17,13 @@ const links = [
 ---
 
 <footer class="site-footer">
-	<p class="site-footer__logo">速伝promotion</p>
+	<p class="site-footer__logo">速伝<span class="site-footer__logo-latin">promotion</span></p>
 
 	<ul class="site-footer__sns" aria-label="SNS">
 		{snsItems.map((item) => (
 			<li class="site-footer__sns-item">
 				<a class="site-footer__sns-link" href="#" aria-label={item.label}>
-					<span aria-hidden="true">{item.mark}</span>
+					<span class="site-footer__sns-icon" aria-hidden="true">{item.mark}</span>
 				</a>
 			</li>
 		))}
@@ -39,5 +39,5 @@ const links = [
 		</ul>
 	</nav>
 
-	<p class="site-footer__copyright"><small>© 2026 速伝promotion（デモ）</small></p>
+	<p class="site-footer__copyright"><small class="site-footer__copyright-text">© 2026 速伝promotion（デモ）</small></p>
 </footer>

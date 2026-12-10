@@ -1,34 +1,55 @@
 @use '../tokens' as *;
 @use '../tools/media' as *;
 
+// 縦の位置はカンプの座標（フッターの上端が y = 0）に合わせている
+
 .site-footer {
-	padding: ($space-unit * 3) $gutter-sp;
+	height: $footer-height-sp;
+	padding: 0 $gutter-sp;
 	background-color: $color-footer-bg;
-	color: $color-text;
+	color: $color-text-strong;
 	text-align: center;
 
 	@include pc {
+		height: $footer-height-pc;
 		padding-inline: $gutter-pc;
 	}
 
 	&__logo {
-		margin: 0;
+		// 「promotion」（Roboto）は行の下へ少しはみ出すため、高さを文字の大きさに固定する
+		height: $font-size-logo;
+		margin: $footer-logo-top 0 0;
 		font-size: $font-size-logo;
 		font-weight: $font-weight-bold;
-		line-height: $line-height-tight;
+		line-height: 1;
+		white-space: nowrap;
+	}
+
+	&__logo-latin {
+		font-family: $font-family-logo-latin;
 	}
 
 	&__sns {
 		display: flex;
 		justify-content: center;
-		gap: $space-unit;
-		margin: ($space-unit * 2) 0 0;
+		gap: $footer-sns-gap - ($sns-hit-size - $sns-icon-size);
+		margin: $footer-sns-margin-top 0 0;
 		padding: 0;
 		list-style: none;
 	}
 
-	// 仮アイコン（丸）
+	// 押せる範囲（24px）。見た目のアイコンは中の丸
 	&__sns-link {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: $sns-hit-size;
+		height: $sns-hit-size;
+		text-decoration: none;
+	}
+
+	// 仮アイコン（丸）
+	&__sns-icon {
 		display: flex;
 		align-items: center;
 		justify-content: center;
@@ -39,31 +60,39 @@
 		color: $color-text-inverse;
 		font-size: $font-size-xs;
 		font-weight: $font-weight-bold;
-		text-decoration: none;
+		line-height: 1;
 	}
 
 	&__links {
-		// SP：2 列
+		// SP：2 列（列の幅をそろえて中央に置く）
 		display: grid;
-		grid-template-columns: repeat(2, auto);
+		grid-template-columns: repeat(2, $footer-link-col-width-sp);
 		justify-content: center;
-		gap: ($space-unit * 2) ($space-unit * 4);
-		margin: ($space-unit * 3) 0 0;
+		gap: $footer-link-row-gap-sp $footer-link-col-gap-sp;
+		margin: $footer-links-margin-top-sp 0 0;
 		padding: 0;
+		// 行の基準をリンクと同じにする（ベースラインがずれないように）
+		font-size: $font-size-sm;
+		line-height: $footer-link-height;
 		list-style: none;
 		text-align: left;
 
 		// PC：1 行
 		@include pc {
 			display: flex;
-			gap: $space-unit * 4;
+			gap: $footer-link-gap-pc;
+			margin-top: $footer-links-margin-top-pc;
 		}
 	}
 
 	&__link {
+		display: inline-block;
 		color: inherit;
 		font-size: $font-size-sm;
+		font-weight: $font-weight-regular;
+		line-height: $footer-link-height;
 		text-decoration: none;
+		white-space: nowrap;
 
 		&:hover {
 			text-decoration: underline;
@@ -71,8 +100,17 @@
 	}
 
 	&__copyright {
-		margin: ($space-unit * 2) 0 0;
+		margin: $footer-copyright-margin-top-sp 0 0;
 		color: $color-text-sub;
 		font-size: $font-size-sm;
+		line-height: 1;
+
+		@include pc {
+			margin-top: $footer-copyright-margin-top-pc;
+		}
+	}
+
+	&__copyright-text {
+		font-size: inherit;
 	}
 }
