@@ -21,7 +21,7 @@
 		margin: $footer-logo-top 0 0;
 		font-size: $font-size-logo;
 		font-weight: $font-weight-bold;
-		line-height: 1;
+		line-height: $line-height-none;
 		white-space: nowrap;
 	}
 
@@ -98,7 +98,7 @@
 		margin: $footer-copyright-margin-top-sp 0 0;
 		color: $color-text-sub;
 		font-size: $font-size-sm;
-		line-height: 1;
+		line-height: $line-height-none;
 
 		@include pc {
 			margin-top: $footer-copyright-margin-top-pc;

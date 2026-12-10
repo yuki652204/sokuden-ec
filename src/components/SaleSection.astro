@@ -1,8 +1,11 @@
 ---
 import '../styles/components/_sale-section.scss';
+import ProductGrid from './ProductGrid.astro';
+import { saleProducts } from '../data/products';
 ---
 
-<!-- セール対象商品一覧（商品は次の PR で追加する） -->
+<!-- セール対象商品一覧。ヒーローの「詳細はこちら」（#sale）の移動先 -->
 <section class="sale-section" id="sale" aria-labelledby="sale-title">
 	<h2 class="sale-section__title" id="sale-title">セール対象商品一覧</h2>
+	<ProductGrid products={saleProducts} />
 </section>

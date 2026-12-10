@@ -22,7 +22,7 @@ $tap-target-min: 44px; // 押せる範囲の最小の高さ
 
 // トップページ
 $gutter-home-sp: 20px; // SP のヒーローの文字・ボタンと、セクション見出しの左端
-$home-content-max-width: 960px; // PC のセクションの中身の幅（1440px のとき左端が 240px）
+$gutter-home-lg: 64px; // 1024px 以上のセクションの左右の最小の余白（768〜1023px は $gutter-pc）
 
 // ヒーロー（カンプの値。y はヒーローの上端が 0）
 $hero-height-sp: 200px;
@@ -84,3 +84,29 @@ $footer-link-col-gap-sp: 9px;
 $footer-link-gap-pc: 30px;
 $footer-copyright-margin-top-sp: 35px; // リンクの下からコピーライトの行の上端まで（ベースライン 222）
 $footer-copyright-margin-top-pc: 14px; // 同（ベースライン 175）
+
+// 商品カード（PR #13。y はカードの上端が 0。SP は 1023px まで、PC は 1024px から）
+$product-card-radius: 6px;
+$product-card-image-aspect-ratio: 1.25; // 画像の範囲の幅：高さ = 5:4（SP）
+$product-card-image-height-lg: 229px; // PC の画像の範囲の高さ（区切り線 y 229）
+$product-card-inset-sp: 12px; // 型番・価格の左端
+$product-card-inset-lg: 20px;
+$product-card-model-top-sp: 9px; // 区切り線の下から型番の行の上端まで（ベースライン 150）
+$product-card-model-top-lg: 23px; // 同（ベースライン 266）
+$product-card-price-gap-sp: 5px; // 型番の行の下から価格の行の上端まで（ベースライン 169）
+$product-card-price-gap-lg: 12px; // 同（ベースライン 293）
+$product-card-bottom-sp: 23px; // 価格の行の下からカードの下端まで（高さ 約 194）
+$product-card-bottom-lg: 25px; // 同（高さ 320）
+
+// 商品一覧（セール欄の中）
+$product-grid-max-width: 961px; // 1024px 以上の中身の最大幅（カード 255 × 3 ＋ すき間 98 × 2）
+$product-grid-col-gap-sp: 16px;
+$product-grid-row-gap-sp: 53px;
+$product-grid-col-gap-pc: 24px; // 768〜1023px
+$product-grid-row-gap-pc: 59px; // 768px〜
+$product-grid-col-gap-lg: 98px; // 1024px〜
+$product-grid-top-sp: 32px; // 見出しの行の下から 1 段目のカードの上端まで（見出しのベースラインから 37）
+$product-grid-top-pc: 60px; // 同（見出しのベースラインから 66）
+$sale-section-bottom-sp: 54px; // 最後のカードの下端からフッターまで
+$sale-section-bottom-pc: 89px;
+$styleguide-card-width: 255px; // /styleguide で商品カードを置く幅

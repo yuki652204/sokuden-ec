@@ -1,0 +1,27 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+// 商品一覧。〜767px は 2 列、768px からは 3 列
+.product-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: $product-grid-row-gap-sp $product-grid-col-gap-sp;
+	margin: $product-grid-top-sp 0 0;
+	padding: 0;
+	list-style: none;
+
+	@include pc {
+		grid-template-columns: repeat(3, minmax(0, 1fr));
+		gap: $product-grid-row-gap-pc $product-grid-col-gap-pc;
+		margin-top: $product-grid-top-pc;
+	}
+
+	@include lg {
+		column-gap: $product-grid-col-gap-lg;
+	}
+
+	&__item {
+		display: flex;
+		min-width: 0;
+	}
+}

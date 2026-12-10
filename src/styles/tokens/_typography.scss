@@ -33,3 +33,10 @@ $font-weight-regular: 400; // 本文・ナビ・ボタン「詳細はこちら�
 $font-weight-medium: 500; // SP のセクション見出し
 $font-size-nav: 16px; // PC ヘッダーのナビ
 $font-size-header-login: 16px; // PC ヘッダーのログイン
+
+// 商品カード（PR #13）
+$line-height-none: 1; // 行の高さ＝文字の大きさ（ベースラインの位置を決めやすくする）
+$font-family-product-latin: 'Inter', $font-family-base; // 型番・価格（Inter 400・700 の latin だけ読み込む）
+$font-size-product-sp: 14px; // 型番・価格
+$font-size-product-lg: 15px;
+$font-size-tax-note: 11px; // 価格の「（税込）」
