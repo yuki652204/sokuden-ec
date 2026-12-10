@@ -39,7 +39,7 @@
 		list-style: none;
 	}
 
-	// 押せる範囲（アイコンと同じ 30px 四方）。アイコンは中央に置く
+	// 押せる範囲（44px 四方。となりの範囲とは重ならない）。アイコン（30px）は中央に置き、見た目は変えない
 	&__sns-link {
 		display: flex;
 		align-items: center;
