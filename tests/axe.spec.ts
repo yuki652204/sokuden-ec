@@ -8,6 +8,7 @@ const pages = [
 	{ name: 'トップ', path: '/' },
 	{ name: 'スタイルガイド', path: '/styleguide/' },
 	{ name: '商品詳細', path: '/products/01/' },
+	{ name: 'カート（空）', path: '/cart' },
 	{ name: '404', path: '/this-page-does-not-exist' },
 ];
 const widths = [375, 1440];
@@ -41,6 +42,35 @@ for (const width of [375, 1440]) {
 		expect(summary, summary.join('\n')).toEqual([]);
 	});
 }
+
+// カート：商品あり、数量のエラー、localStorage が使えないとき
+for (const width of [375, 1440]) {
+	test(`axe: カート（${width}px、商品あり・数量のエラー・購入手続きの「準備中です」）`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto('/cart');
+		await page.evaluate(() => localStorage.setItem('sokuden-cart', '[{"id":"01","quantity":3},{"id":"06","quantity":1},{"id":"10","quantity":2}]'));
+		await page.reload();
+		await expect(page.locator('.cart-item')).toHaveCount(3);
+		let results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+		expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`), '商品あり').toEqual([]);
+		await page.getByLabel('SD466 の数量').fill('11');
+		await page.getByLabel('SD466 の数量').press('Tab');
+		await expect(page.locator('#cart-quantity-01-error')).toBeVisible();
+		await page.getByRole('button', { name: '購入手続きへ進む' }).click();
+		await expect(page.locator('.cart-summary__status')).toHaveText('準備中です');
+		results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+		expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`), 'エラー').toEqual([]);
+	});
+}
+
+test('axe: カート（375px、localStorage が使えないとき）', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 900 });
+	await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } }));
+	await page.goto('/cart');
+	await expect(page.locator('[data-cart-storage-notice]')).toBeVisible();
+	const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+	expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
+});
 
 // SP のメニューを開いた状態も検査する
 test('axe: トップ（375px、メニューを開いた状態）', async ({ page }) => {

@@ -52,8 +52,9 @@ const clickCenter = async (locator: Locator) => {
 const SALE_MODELS = ['SD466', 'SD500', 'SD261', 'SD241', '346SD', 'SG2530', 'SD200', '446SD', 'SD0516'];
 const RANKING_MODELS = ['SD261', '550SD', 'SG2540'];
 const FOOTER = ['LINE', 'X', 'Instagram', '利用規約', 'プライバシーポリシー', '運営会社', 'お問い合わせ'];
-const HEADER_SP = ['本文へスキップ', '速伝promotion', 'カート 1 件', 'メニュー'];
-const HEADER_PC = ['本文へスキップ', '速伝promotion', 'ホーム', 'カテゴリ', 'ランキング', 'ログイン'];
+// カートが空のとき（件数の丸なし、名前は「カート」）
+const HEADER_SP = ['本文へスキップ', '速伝promotion', 'カート', 'メニュー'];
+const HEADER_PC = ['本文へスキップ', '速伝promotion', 'ホーム', 'カテゴリ', 'ランキング', 'カート', 'ログイン'];
 
 test.describe('キーボード操作', () => {
 	test('最初の Tab で「本文へスキップ」が見え、Enter で本文へ移る', async ({ page }) => {
@@ -225,19 +226,26 @@ test.describe('商品詳細', () => {
 		await expect(error).toBeVisible();
 	});
 
-	test('カートに入れる・お気に入りに追加：押すと「準備中です」を画面に出し、読み上げる（role="status"）', async ({ page }) => {
+	test('カートに入れる：「カートに入れました」と「カートを見る」。お気に入り：「準備中です」（role="status" で読み上げる）', async ({ page }) => {
 		await page.goto('/products/01/');
 		const status = page.locator('[role="status"]');
+		const cartLink = page.getByRole('link', { name: 'カートを見る' });
 		await expect(page.getByRole('status')).toHaveText(''); // 空でも読み上げの範囲として置いてある
 		// 数量の欄で Enter（＝カートに入れる）
 		await page.getByLabel('数量').fill('3');
 		await page.getByLabel('数量').press('Enter');
-		await expect(status).toHaveText('準備中です');
+		await expect(status).toHaveText('カートに入れました');
 		await expect(status).toBeVisible();
+		await expect(cartLink).toBeVisible();
+		// 「カートを見る」へ Tab で進める
+		await page.getByRole('button', { name: 'お気に入りに追加' }).focus();
+		await page.keyboard.press('Tab');
+		await expect(cartLink).toBeFocused();
 		// キーボードでお気に入り
 		await page.getByRole('button', { name: 'お気に入りに追加' }).focus();
 		await page.keyboard.press('Enter');
 		await expect(status).toHaveText('準備中です');
+		await expect(cartLink).toBeHidden();
 		// ページは移らない
 		await expect(page).toHaveURL(/\/products\/01\/$/);
 	});
@@ -278,7 +286,7 @@ test.describe('商品詳細', () => {
 test.describe('拡大・狭い幅', () => {
 	// 200% 拡大（1280px の画面 → 640px）と、400% 拡大に当たる 320px
 	for (const { width, scale } of [{ width: 640, scale: 2 }, { width: 320, scale: 4 }]) {
-		for (const path of ['/', '/styleguide/', '/products/01/', '/this-page-does-not-exist']) {
+		for (const path of ['/', '/styleguide/', '/products/01/', '/cart', '/this-page-does-not-exist']) {
 			test(`${path}：幅 ${width}px で横スクロールせず、文字がはみ出さない`, async ({ browser }) => {
 				const context = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: scale });
 				const page = await context.newPage();

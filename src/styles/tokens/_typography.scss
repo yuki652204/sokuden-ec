@@ -59,3 +59,14 @@ $font-size-product-description-pc: 15px;
 $line-height-product-spec: 22px; // 仕様の行の間隔
 $font-size-quantity-label-sp: 14px; // 「数量」
 $font-size-quantity-label-pc: 16px;
+
+// カート（PR #18）
+$font-size-header-cart-badge-pc: 14px; // PC ヘッダーの件数の数字
+$font-size-cart-badge-overflow-pc: 12px; // PC で件数が 100 以上（「99+」）のとき。直径 26 の丸に収める
+$line-height-body: 1.5; // 本文（結果の文など）
+$font-size-cart-title-sp: 18px; // 「カゴの中の商品」
+$font-size-cart-title-pc: 24px;
+$font-size-cart-item-sp: 16px; // 商品名・金額
+$font-size-cart-item-pc: 18px;
+$font-size-cart-summary: 16px; // 小計・うち消費税
+$font-size-cart-summary-strong: 18px; // 「請求金額」・合計

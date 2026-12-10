@@ -1,4 +1,4 @@
-# PR のたびに、ビルド・型の検査・SCSS の検査・アクセシビリティの検査を動かす
+# PR のたびに、ビルド・型の検査・SCSS の検査・単体テスト・アクセシビリティの検査を動かす
 name: CI
 
 on:
@@ -37,6 +37,9 @@ jobs:
 
       - name: SCSS の検査（stylelint：色と数値の直書き・BEM）
         run: npm run lint
+
+      - name: 単体テスト（src/lib/cart.ts など）
+        run: npm run test:unit
 
       - name: 検査用のブラウザを入れる
         run: npx playwright install --with-deps chromium

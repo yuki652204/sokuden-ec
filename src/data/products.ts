@@ -70,5 +70,5 @@ export const productSpecs = (product: Product): { term: string; value: string }[
 	{ term: 'ハンドルヒーター', value: product.has_heated_handle ? '有り' : '無し' },
 ];
 
-/** 表示用の価格（桁区切り付き）。例：2980 → "¥2,980" */
-export const formatPriceYen = (yen: number): string => `¥${new Intl.NumberFormat('ja-JP').format(yen)}`;
+// 価格の書き方は、ブラウザの部品（カート）でも使うため src/lib/format.ts に置いている
+export { formatPriceYen } from '../lib/format';

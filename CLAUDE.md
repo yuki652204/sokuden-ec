@@ -40,6 +40,7 @@ Node は `.nvmrc`（`source ~/.nvm/nvm.sh && nvm use`）。
 npm run build
 npm run check      # astro check
 npm run lint       # stylelint
+npm run test:unit  # src/lib の単体テスト（node:test）
 npm run test:a11y  # axe・キーボード・文字の間隔（初回は npx playwright install chromium）
 ```
 

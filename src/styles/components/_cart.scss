@@ -1,0 +1,128 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+// /cart。横の並びは商品一覧・商品詳細と同じ（最大幅 961）
+.cart {
+	max-width: $product-grid-max-width + $gutter-home-lg * 2;
+	margin: 0 auto;
+	padding: 0 $gutter-home-sp $cart-bottom-sp;
+
+	@include pc {
+		padding-inline: $gutter-pc;
+		padding-bottom: $cart-bottom-pc;
+	}
+
+	@include lg {
+		padding-inline: $gutter-home-lg;
+	}
+
+	&__title {
+		margin: $cart-title-top-sp 0 0;
+		color: $color-text;
+		font-size: $font-size-cart-title-sp;
+		font-weight: $font-weight-bold;
+		line-height: $line-height-none;
+
+		@include pc {
+			margin-top: $cart-title-top-pc;
+			font-size: $font-size-cart-title-pc;
+		}
+
+		// 削除の後にフォーカスを移す先。押せる部品ではないため枠は出さない
+		&:focus {
+			outline: none;
+		}
+	}
+
+	&__message {
+		margin: $cart-status-top-sp 0 0;
+		color: $color-text;
+		font-size: $font-size-base;
+		line-height: $line-height-body;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	// 結果の文の欄。文が入っても下の商品が動かないよう、1 行ぶんの高さを取っておく（2 行以上なら伸びる）
+	&__status {
+		min-height: $font-size-base * $line-height-body;
+		margin: $cart-status-top-sp 0 0;
+		color: $color-text;
+		font-size: $font-size-base;
+		line-height: $line-height-body;
+
+		@include pc {
+			margin-top: $cart-status-top-pc;
+		}
+	}
+
+	// 768px〜：左に商品、右に請求金額
+	&__content {
+		display: grid;
+		margin-top: $cart-content-top;
+
+		@include pc {
+			grid-template-columns: minmax(0, 1fr) $cart-summary-width-pc;
+			align-items: start;
+			column-gap: $cart-column-gap-pc;
+		}
+
+		@include lg {
+			grid-template-columns: minmax(0, $cart-items-width-lg) $cart-summary-width-lg;
+			column-gap: $cart-column-gap-lg;
+		}
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	// 商品の一覧。SP は #fcfcfc の枠に入れる
+	&__items {
+		margin: 0;
+		padding: $cart-items-frame-padding-y-sp $cart-items-frame-padding-x-sp;
+		border-radius: $cart-items-frame-radius-sp;
+		background-color: $color-cart-items-frame-bg-sp;
+		list-style: none;
+
+		@include pc {
+			padding: 0;
+			border-radius: 0;
+			background-color: transparent;
+		}
+	}
+
+	&__summary {
+		margin-top: $cart-summary-top-sp;
+
+		@include pc {
+			margin-top: 0;
+		}
+	}
+
+	&__empty {
+		margin-top: $cart-empty-top;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	&__empty-text {
+		margin: 0;
+		color: $color-text;
+		font-size: $font-size-cart-summary;
+		line-height: $line-height-body;
+	}
+
+	&__continue {
+		width: 100%;
+		margin-top: $cart-empty-button-top;
+
+		@include pc {
+			width: $cart-empty-button-width-pc;
+		}
+	}
+}

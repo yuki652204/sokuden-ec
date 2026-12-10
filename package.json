@@ -12,7 +12,8 @@
     "astro": "astro",
     "check": "astro check",
     "test:a11y": "playwright test",
-    "lint": "stylelint \"src/**/*.scss\""
+    "lint": "stylelint \"src/**/*.scss\"",
+    "test:unit": "node --test \"tests/unit/**/*.test.ts\""
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-jp": "^5.3.2",

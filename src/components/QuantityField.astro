@@ -1,0 +1,41 @@
+---
+import '../styles/components/_quantity-field.scss';
+import { QUANTITY_MAX, QUANTITY_MIN } from '../lib/cart';
+
+interface Props {
+	/** input の id。エラー文の id は `${id}-error` */
+	id: string;
+	/** 読み上げだけで「数量」の前に付ける言葉（例：「SD466 の」）。画面には出さない */
+	labelPrefix?: string;
+	value?: number;
+	/** compact：「数量」と入力欄を詰めて並べる（カートの行）。detail：「数量」の幅を決める（商品詳細） */
+	variant?: 'detail' | 'compact';
+	class?: string;
+}
+
+const { id, labelPrefix = '', value = QUANTITY_MIN, variant = 'detail', class: className } = Astro.props;
+---
+
+<!-- 数量（1〜10 の整数）。確かめる動きは src/lib/quantity-field.ts -->
+<div class:list={['quantity-field', variant === 'compact' && 'quantity-field--compact', className]} data-quantity-field>
+	<div class="quantity-field__row">
+		<label class="quantity-field__label" for={id}>
+			<span class="quantity-field__sr-only" data-quantity-label-prefix>{labelPrefix}</span>数量
+		</label>
+		<input
+			class="quantity-field__input"
+			id={id}
+			name="quantity"
+			type="number"
+			inputmode="numeric"
+			min={QUANTITY_MIN}
+			max={QUANTITY_MAX}
+			step="1"
+			value={value}
+			required
+			aria-describedby={`${id}-error`}
+			data-quantity
+		/>
+	</div>
+	<p class="quantity-field__error" id={`${id}-error`} data-quantity-error></p>
+</div>

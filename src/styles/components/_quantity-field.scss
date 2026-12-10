@@ -1,0 +1,74 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+// 数量の入力欄（商品詳細・カート）。入力欄は SP 66×44、768px〜 66×41
+.quantity-field {
+	&__row {
+		display: flex;
+		align-items: flex-start;
+	}
+
+	// 「数量」。入力欄の上下の中央に置く
+	&__label {
+		flex-shrink: 0;
+		min-width: $quantity-label-width-sp;
+		margin-top: $quantity-label-top-sp;
+		color: $color-text;
+		font-size: $font-size-quantity-label-sp;
+		font-weight: $font-weight-bold;
+		line-height: $line-height-none;
+
+		@include pc {
+			min-width: $quantity-label-width-pc;
+			margin-top: $quantity-label-top-pc;
+			font-size: $font-size-quantity-label-pc;
+		}
+	}
+
+	&__input {
+		width: $quantity-input-width;
+		min-height: $quantity-input-height-sp;
+		padding: 0 $space-unit * 0.5;
+		border: $border-width solid $color-quantity-border;
+		border-radius: $radius;
+		background-color: $color-bg;
+		color: $color-text;
+		font-family: inherit;
+		font-size: $font-size-input-sp;
+		text-align: center;
+
+		@include pc {
+			min-height: $quantity-input-height-pc;
+		}
+
+		&[aria-invalid='true'] {
+			border-color: $color-error;
+		}
+	}
+
+	&__error {
+		margin: $quantity-error-top 0 0;
+		color: $color-error;
+		font-size: $font-size-base;
+
+		&:empty {
+			display: none;
+		}
+	}
+
+	// 画面には出さず、読み上げだけする（「SD466 の」数量）
+	&__sr-only {
+		position: absolute;
+		width: $sr-only-size;
+		height: $sr-only-size;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	// カートの行：「数量」と入力欄のすき間だけ空ける
+	&--compact &__label {
+		min-width: 0;
+		margin-right: $quantity-label-gap-compact;
+	}
+}
