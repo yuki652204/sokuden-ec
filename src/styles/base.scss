@@ -35,6 +35,29 @@
 	box-sizing: border-box;
 }
 
+// キーボードで操作したときのフォーカス枠（部品ごとに上書きしてよい。消すのは禁止）
+:focus-visible {
+	outline: $focus-ring-width solid $color-focus-ring;
+	outline-offset: $focus-ring-offset;
+}
+
+// 「本文へスキップ」で main にフォーカスを移したときは枠を出さない（main 自体は操作できないため）
+main:focus {
+	outline: none;
+}
+
+// 「動きを減らす」設定のときは、アニメーション・トランジション・なめらかなスクロールを止める
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		animation-duration: $motion-duration-reduced !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: $motion-duration-reduced !important;
+		scroll-behavior: auto !important;
+	}
+}
+
 body {
 	margin: 0;
 	font-family: $font-family-base;

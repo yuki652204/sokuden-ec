@@ -34,9 +34,10 @@ const navItems = [
 			<Button href="#" size="sm" class="site-header__login">ログイン</Button>
 		</div>
 
-		<!-- SP（〜1023px）：カートとハンバーガー（開閉は未実装） -->
+		<!-- SP（〜1023px）：カートとハンバーガー -->
 		<div class="site-header__sp">
-			<a class="site-header__cart" href="#" aria-label={`カート（${cartCount}件）`}>
+			<!-- 読み上げ名に、画面の件数の数字を区切った言葉として含める（2.5.3 ラベルを含む名前） -->
+			<a class="site-header__cart" href="#" aria-label={`カート ${cartCount} 件`}>
 				<svg class="site-header__cart-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
 					<path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.76L21 7H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
 					<circle cx="9" cy="19.5" r="1.6" fill="currentColor" />
@@ -44,11 +45,81 @@ const navItems = [
 				</svg>
 				{cartCount > 0 && <span class="site-header__cart-badge" aria-hidden="true">{cartCount}</span>}
 			</a>
-			<button class="site-header__menu-button" type="button" aria-label="メニューを開く" aria-expanded="false">
+			<button
+				class="site-header__menu-button"
+				type="button"
+				aria-label="メニュー"
+				aria-expanded="false"
+				aria-controls="site-header-menu"
+				data-menu-button
+			>
 				<span class="site-header__menu-line"></span>
 				<span class="site-header__menu-line"></span>
 				<span class="site-header__menu-line"></span>
 			</button>
 		</div>
 	</div>
+
+	<!-- SP のメニュー。ボタンで開閉し、Esc で閉じてボタンに戻る。1024px からは出さない -->
+	<nav class="site-header__menu" id="site-header-menu" aria-label="メインメニュー" hidden data-menu>
+		<ul class="site-header__menu-list">
+			{navItems.map((item) => (
+				<li class="site-header__menu-item">
+					<a class="site-header__menu-link" href={item.href}>{item.label}</a>
+				</li>
+			))}
+			<li class="site-header__menu-item">
+				<a class="site-header__menu-link" href="#">ログイン</a>
+			</li>
+		</ul>
+	</nav>
 </header>
+
+<script>
+	// ハンバーガーメニューの開閉
+	const header = document.querySelector<HTMLElement>('.site-header');
+	const button = header?.querySelector<HTMLButtonElement>('[data-menu-button]');
+	const menu = header?.querySelector<HTMLElement>('[data-menu]');
+
+	if (header && button && menu) {
+		const isOpen = () => button.getAttribute('aria-expanded') === 'true';
+
+		const open = () => {
+			button.setAttribute('aria-expanded', 'true');
+			menu.hidden = false;
+			// 開いたら、メニューの最初の項目へ移動する
+			menu.querySelector<HTMLElement>('a')?.focus();
+		};
+
+		const close = ({ returnFocus }: { returnFocus: boolean }) => {
+			button.setAttribute('aria-expanded', 'false');
+			menu.hidden = true;
+			if (returnFocus) button.focus();
+		};
+
+		// Enter・Space・クリック（button なので、どれも click になる）
+		button.addEventListener('click', () => (isOpen() ? close({ returnFocus: true }) : open()));
+
+		// Esc で閉じて、ボタンに戻る
+		document.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape' && isOpen()) {
+				event.preventDefault();
+				close({ returnFocus: true });
+			}
+		});
+
+		// 項目を選んだら閉じる（同じページの中へ移動するリンクのため）
+		menu.addEventListener('click', (event) => {
+			if ((event.target as Element).closest('a')) close({ returnFocus: false });
+		});
+
+		// フォーカスやクリックがヘッダーの外へ出たら閉じる（開いたメニューが本文に重なったままにしない）
+		header.addEventListener('focusout', (event) => {
+			const next = event.relatedTarget as Node | null;
+			if (isOpen() && next && !header.contains(next)) close({ returnFocus: false });
+		});
+		document.addEventListener('click', (event) => {
+			if (isOpen() && !header.contains(event.target as Node)) close({ returnFocus: false });
+		});
+	}
+</script>

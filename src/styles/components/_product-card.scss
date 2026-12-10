@@ -92,9 +92,10 @@
 		margin-top: $product-card-ranked-media-top-sp;
 		aspect-ratio: auto;
 
+		// ラベルの下から（カードの上端から y 57 になる位置）
 		@include lg {
 			height: $product-card-ranked-media-height-lg;
-			margin-top: $product-card-ranked-media-top-lg;
+			margin-top: $product-card-ranked-media-top-lg - $rank-label-top-lg - $font-size-rank-label;
 		}
 	}
 
@@ -137,10 +138,15 @@
 		}
 	}
 
+	// 数字の箱の高さを文字の大きさに固定し、行を上下の中央に置く。
+	// 文字の間隔を広げて行の高さが変わっても（WCAG 2.1 1.4.12）、数字が三角の中の同じ位置にとどまる
 	&__rank-number {
 		position: absolute;
 		top: $rank-number-top-sp;
 		left: $rank-number-left-sp;
+		display: flex;
+		align-items: center;
+		height: $font-size-rank-sp;
 		color: $color-rank-number;
 		font-family: $font-family-product-latin;
 		font-size: $font-size-rank-sp;
@@ -150,27 +156,25 @@
 		@include lg {
 			top: $rank-number-top-lg;
 			left: $rank-number-left-lg;
+			height: $font-size-rank-lg;
 			font-size: $font-size-rank-lg;
 		}
 	}
 
-	// ラベル。1024px から、三角の右端からカードの右端までの中央に出す
+	// ラベル。1024px から、三角の右端からカードの右端までの中央に出す。
+	// 上から順に並べ、長いときは折り返して画像を下へ押す（文字の間隔を広げても切れない。WCAG 2.1 1.4.12）
 	&__label {
 		display: none;
 
 		@include lg {
-			position: absolute;
-			top: $rank-label-top-lg;
-			right: 0;
-			left: $rank-badge-width-lg;
 			display: block;
-			margin: 0;
+			margin: $rank-label-top-lg 0 0 $rank-badge-width-lg;
 			color: $color-text-strong;
 			font-size: $font-size-rank-label;
 			font-weight: $font-weight-medium;
 			line-height: $line-height-none;
 			text-align: center;
-			white-space: nowrap;
+			overflow-wrap: anywhere;
 		}
 	}
 

@@ -1,0 +1,13 @@
+---
+import '../styles/components/_skip-link.scss';
+
+interface Props {
+	/** 移動先の id（# は付けない） */
+	target: string;
+}
+
+const { target } = Astro.props;
+---
+
+<!-- ページの先頭に置く。ふだんは見えず、フォーカスしたときだけ左上に出る -->
+<a class="skip-link" href={`#${target}`}>本文へスキップ</a>

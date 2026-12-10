@@ -31,6 +31,8 @@ $hero-inset-pc: 108px; // PC の文字・ボタンの左端
 $hero-title-top-sp: 34px; // 1 行目の行の上端（ベースライン 60 になる位置）
 $hero-title-top-pc: 152px; // 1 行目の行の上端（ベースライン 203 になる位置）
 $hero-catch-gap-pc: 16px; // 1 行目と 2 行目のすき間（2 行目のベースライン 286 になる値）
+$hero-catch-box-extra-sp: 4px; // 2 行目の行の箱が、行の高さより高い分（「10%OFF」が大きいため。実測）
+$hero-catch-box-extra-pc: 7px;
 $hero-button-top-sp: 166px;
 $hero-button-top-pc: 324px;
 $hero-button-width-sp: 125px;
@@ -140,3 +142,10 @@ $star-gap-sp: 4px; // 星どうし、星と件数のすき間
 $star-gap-lg: 8px;
 $styleguide-card-width: 255px; // /styleguide で商品カードを置く幅
 $sr-only-size: 1px; // 読み上げ専用の文字の箱（画面には出さない）
+
+// アクセシビリティ（PR #15）
+$skip-link-offset: 8px; // 「本文へスキップ」を出す位置（左上からの距離）
+$z-index-skip-link: 100; // ほかの部品より前に出す
+$z-index-header-menu: 50; // SP のメニュー（ページの中身より前）
+$header-menu-link-height: 48px; // SP のメニューの項目の高さ（押せる範囲 44px 以上）
+$motion-duration-reduced: 0.01ms; // 「動きを減らす」設定のときのアニメーションの長さ

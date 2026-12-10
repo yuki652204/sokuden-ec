@@ -1,0 +1,21 @@
+@use '../tokens' as *;
+
+// 「本文へスキップ」。フォーカスしたときだけ、画面の左上に重ねて出す
+.skip-link {
+	position: absolute;
+	top: $skip-link-offset;
+	left: $skip-link-offset;
+	z-index: $z-index-skip-link;
+	padding: $space-unit ($space-unit * 2);
+	background-color: $color-bg;
+	color: $color-text;
+	font-size: $font-size-base;
+	font-weight: $font-weight-bold;
+	text-decoration: underline;
+	// 見えないときは画面の外へ出す（display: none にするとフォーカスできない）
+	transform: translateY(calc(-100% - #{$skip-link-offset * 2}));
+
+	&:focus {
+		transform: none;
+	}
+}
