@@ -13,7 +13,7 @@ $button-height-sm: 40px; // ヘッダーのログインボタンなど
 $icon-size: 24px; // カート・ハンバーガー
 $icon-stroke-width: 2px; // ハンバーガーの線の太さ
 $badge-size: 17px; // カートの件数バッジ（直径）
-$sns-icon-size: 20px;
+$sns-icon-size: 30px; // フッターの SNS アイコン（公式素材）
 $gutter-header-pc: 64px; // PC ヘッダーの左右の余白（横幅いっぱい）
 $border-width: 1px; // ボタン・入力欄の枠の太さ
 $focus-ring-width: 2px; // フォーカス枠の太さ
@@ -72,14 +72,14 @@ $header-login-radius: 2px;
 $footer-height-sp: 242px;
 $footer-height-pc: 195px;
 $footer-logo-top: 21px; // ロゴの行の上端（ベースライン 51 になる位置）
-$sns-hit-size: 24px; // SNS アイコンの押せる範囲
-$footer-sns-margin-top: 23px; // ロゴの下から SNS の押せる範囲の上端まで（アイコンは y 78）
-$footer-sns-gap: 7px; // SNS アイコンのすき間（見た目）
+$sns-hit-size: $sns-icon-size; // SNS アイコンの押せる範囲（24px 以上）
+$footer-sns-margin-top: 20px; // ロゴの下から SNS の押せる範囲の上端まで（アイコンは y 73〜103、中心 88）
+$footer-sns-gap: 16px; // SNS アイコンのすき間（見た目）
 $footer-link-height: 24px; // フッターのリンクの押せる高さ（行の高さ）
-$footer-links-margin-top-sp: 22px; // SNS の下からリンクの行の上端まで（ベースライン 139）
-$footer-links-margin-top-pc: 26px; // SNS の下からリンクの行の上端まで（ベースライン 143）
+$footer-links-margin-top-sp: 19px; // SNS の下からリンクの行の上端まで（ベースライン 139）
+$footer-links-margin-top-pc: 23px; // SNS の下からリンクの行の上端まで（ベースライン 143）
 $footer-link-row-gap-sp: 6px; // SP の 2 行目まで（ベースライン 169）
-$footer-link-col-width-sp: 69px; // SP の 2 列の幅（375px のとき x 114 と 192 になる）
+$footer-link-col-width-sp: 69px; // SP の左の列の幅（2 列の全体を中央に置き、375px のとき x 約 89 と 167。カンプの 114・192 との差は意図した差）
 $footer-link-col-gap-sp: 9px;
 $footer-link-gap-pc: 30px;
 $footer-copyright-margin-top-sp: 35px; // リンクの下からコピーライトの行の上端まで（ベースライン 222）

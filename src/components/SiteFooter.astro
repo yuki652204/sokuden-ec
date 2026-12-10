@@ -1,11 +1,18 @@
 ---
 import '../styles/components/_site-footer.scss';
+import { Image } from 'astro:assets';
+import lineIcon from '../assets/sns/LINE_Brand_icon.png';
+import xLogo from '../assets/sns/x-logo-black.png';
+import instagramGlyph from '../assets/sns/Instagram_Glyph_Gradient.png';
 
-// 実在のロゴ画像は使わず、丸の仮アイコンにしている
+// 公式素材（出典は docs/image-credits.md）。色・形・縦横比は変えず、縮小だけする
+// 画像を作る高さ（px）。表示の大きさは SCSS の $sns-icon-size と同じにする
+const snsIconHeight = 30;
+
 const snsItems = [
-	{ label: 'LINE', mark: 'L' },
-	{ label: 'X', mark: 'X' },
-	{ label: 'Instagram', mark: 'I' },
+	{ label: 'LINE', src: lineIcon, href: '#' },
+	{ label: 'X', src: xLogo, href: '#' },
+	{ label: 'Instagram', src: instagramGlyph, href: '#' },
 ];
 
 const links = [
@@ -22,8 +29,15 @@ const links = [
 	<ul class="site-footer__sns" aria-label="SNS">
 		{snsItems.map((item) => (
 			<li class="site-footer__sns-item">
-				<a class="site-footer__sns-link" href="#" aria-label={item.label}>
-					<span class="site-footer__sns-icon" aria-hidden="true">{item.mark}</span>
+				<a class="site-footer__sns-link" href={item.href} aria-label={item.label}>
+					<Image
+						class="site-footer__sns-icon"
+						src={item.src}
+						height={snsIconHeight}
+						densities={[1, 2]}
+						format="png"
+						alt=""
+					/>
 				</a>
 			</li>
 		))}
