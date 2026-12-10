@@ -1,0 +1,143 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+// ヘッダーは中身が約 865px 必要なため、$bp-pc ではなく $bp-lg（1024px）で PC 表示に切り替える
+
+.site-header {
+	background-color: $color-bg;
+	color: $color-text;
+
+	&__inner {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		// ヘッダーは横幅いっぱい（本文の $content-max-width には合わせない）
+		height: $header-height-sp;
+		padding-inline: $gutter-sp;
+
+		@include lg {
+			height: $header-height-pc;
+			padding-inline: $gutter-header-pc;
+		}
+	}
+
+	&__logo {
+		white-space: nowrap;
+		color: inherit;
+		font-size: $font-size-logo-sp;
+		font-weight: $font-weight-bold;
+		text-decoration: none;
+
+		@include lg {
+			font-size: $font-size-logo;
+		}
+	}
+
+	// PC 用（ナビ・ログイン）
+	&__pc {
+		display: none;
+
+		@include lg {
+			display: flex;
+			align-items: center;
+			gap: $space-unit * 6;
+		}
+	}
+
+	&__nav-list {
+		display: flex;
+		gap: $space-unit * 6;
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__nav-link {
+		white-space: nowrap;
+		color: inherit;
+		font-size: $font-size-base;
+		text-decoration: none;
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+
+	&__login {
+		white-space: nowrap;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		height: $button-height-sm;
+		padding-inline: $space-unit * 5;
+		border-radius: $radius;
+		background-color: $color-primary;
+		color: $color-text-inverse;
+		font-size: $font-size-base;
+		font-weight: $font-weight-bold;
+		text-decoration: none;
+	}
+
+	// SP 用（カート・ハンバーガー）
+	&__sp {
+		display: flex;
+		align-items: center;
+		gap: $space-unit * 4;
+
+		@include lg {
+			display: none;
+		}
+	}
+
+	&__cart {
+		position: relative;
+		display: block;
+		width: $icon-size;
+		height: $icon-size;
+		color: $color-text;
+	}
+
+	&__cart-icon {
+		display: block;
+		width: 100%;
+		height: 100%;
+	}
+
+	&__cart-badge {
+		position: absolute;
+		top: -($badge-size * 0.5);
+		right: -($badge-size * 0.5);
+		min-width: $badge-size;
+		height: $badge-size;
+		padding-inline: $space-unit * 0.5;
+		border-radius: $badge-size * 0.5;
+		background-color: $color-primary;
+		color: $color-text-inverse;
+		font-size: $font-size-xs;
+		font-weight: $font-weight-bold;
+		line-height: $badge-size;
+		text-align: center;
+	}
+
+	&__menu-button {
+		display: flex;
+		flex-direction: column;
+		justify-content: center;
+		gap: $space-unit * 0.75;
+		width: $icon-size;
+		height: $icon-size;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: $color-text-sub;
+		cursor: pointer;
+	}
+
+	&__menu-line {
+		display: block;
+		width: 100%;
+		height: $icon-stroke-width;
+		border-radius: $icon-stroke-width;
+		background-color: currentColor;
+	}
+}

@@ -1,0 +1,43 @@
+---
+import '../styles/components/_site-footer.scss';
+
+// 実在のロゴ画像は使わず、丸の仮アイコンにしている
+const snsItems = [
+	{ label: 'LINE', mark: 'L' },
+	{ label: 'X', mark: 'X' },
+	{ label: 'Instagram', mark: 'I' },
+];
+
+const links = [
+	{ label: '利用規約', href: '#' },
+	{ label: 'プライバシーポリシー', href: '#' },
+	{ label: '運営会社', href: '#' },
+	{ label: 'お問い合わせ', href: '#' },
+];
+---
+
+<footer class="site-footer">
+	<p class="site-footer__logo">速伝promotion</p>
+
+	<ul class="site-footer__sns" aria-label="SNS">
+		{snsItems.map((item) => (
+			<li class="site-footer__sns-item">
+				<a class="site-footer__sns-link" href="#" aria-label={item.label}>
+					<span aria-hidden="true">{item.mark}</span>
+				</a>
+			</li>
+		))}
+	</ul>
+
+	<nav class="site-footer__nav" aria-label="フッターメニュー">
+		<ul class="site-footer__links">
+			{links.map((link) => (
+				<li class="site-footer__link-item">
+					<a class="site-footer__link" href={link.href}>{link.label}</a>
+				</li>
+			))}
+		</ul>
+	</nav>
+
+	<p class="site-footer__copyright"><small>© 2026 速伝promotion（デモ）</small></p>
+</footer>

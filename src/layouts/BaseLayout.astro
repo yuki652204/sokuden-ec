@@ -1,0 +1,34 @@
+---
+import '../styles/base.scss';
+import '../styles/layouts/_base-layout.scss';
+import DemoBanner from '../components/DemoBanner.astro';
+import SiteHeader from '../components/SiteHeader.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+
+interface Props {
+	/** ページ名。<title> は「{title} | 速伝promotion（デモ）」になる */
+	title: string;
+}
+
+const { title } = Astro.props;
+---
+
+<html lang="ja">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="icon" href="/favicon.ico" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="generator" content={Astro.generator} />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>{title} | 速伝promotion（デモ）</title>
+	</head>
+	<body class="base-layout">
+		<DemoBanner />
+		<SiteHeader />
+		<main class="base-layout__main">
+			<slot />
+		</main>
+		<SiteFooter />
+	</body>
+</html>

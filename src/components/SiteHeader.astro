@@ -1,0 +1,53 @@
+---
+import '../styles/components/_site-header.scss';
+
+interface Props {
+	/** カートの件数（デモ用の固定値） */
+	cartCount?: number;
+}
+
+const { cartCount = 1 } = Astro.props;
+
+const navItems = [
+	{ label: 'ホーム', href: '/' },
+	{ label: 'カテゴリ', href: '#' },
+	{ label: 'ランキング', href: '#' },
+];
+---
+
+<header class="site-header">
+	<div class="site-header__inner">
+		<a class="site-header__logo" href="/">速伝promotion</a>
+
+		<!-- PC（768px〜）：ナビとログインボタン -->
+		<div class="site-header__pc">
+			<nav class="site-header__nav" aria-label="メインメニュー">
+				<ul class="site-header__nav-list">
+					{navItems.map((item) => (
+						<li class="site-header__nav-item">
+							<a class="site-header__nav-link" href={item.href}>{item.label}</a>
+						</li>
+					))}
+				</ul>
+			</nav>
+			<a class="site-header__login" href="#">ログイン</a>
+		</div>
+
+		<!-- SP（〜767px）：カートとハンバーガー（開閉は未実装） -->
+		<div class="site-header__sp">
+			<a class="site-header__cart" href="#" aria-label={`カート（${cartCount}件）`}>
+				<svg class="site-header__cart-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+					<path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.76L21 7H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+					<circle cx="9" cy="19.5" r="1.6" fill="currentColor" />
+					<circle cx="17" cy="19.5" r="1.6" fill="currentColor" />
+				</svg>
+				{cartCount > 0 && <span class="site-header__cart-badge" aria-hidden="true">{cartCount}</span>}
+			</a>
+			<button class="site-header__menu-button" type="button" aria-label="メニューを開く" aria-expanded="false">
+				<span class="site-header__menu-line"></span>
+				<span class="site-header__menu-line"></span>
+				<span class="site-header__menu-line"></span>
+			</button>
+		</div>
+	</div>
+</header>
