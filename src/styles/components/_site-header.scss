@@ -63,21 +63,6 @@
 		}
 	}
 
-	&__login {
-		white-space: nowrap;
-		display: inline-flex;
-		align-items: center;
-		justify-content: center;
-		height: $button-height-sm;
-		padding-inline: $space-unit * 5;
-		border-radius: $radius;
-		background-color: $color-primary;
-		color: $color-text-inverse;
-		font-size: $font-size-base;
-		font-weight: $font-weight-bold;
-		text-decoration: none;
-	}
-
 	// SP 用（カート・ハンバーガー）
 	&__sp {
 		display: flex;
@@ -112,7 +97,7 @@
 		padding-inline: $space-unit * 0.5;
 		border-radius: $badge-size * 0.5;
 		background-color: $color-primary;
-		color: $color-text-inverse;
+		color: $color-text; // .button--primary と同じ（白文字だとコントラスト比が足りない）
 		font-size: $font-size-xs;
 		font-weight: $font-weight-bold;
 		line-height: $badge-size;

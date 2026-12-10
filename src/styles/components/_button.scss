@@ -1,0 +1,61 @@
+@use '../tokens' as *;
+
+.button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	height: $button-height;
+	padding-inline: $space-unit * 5;
+	border: $border-width solid transparent;
+	border-radius: $radius;
+	color: $color-text;
+	font-family: inherit;
+	font-size: $font-size-base;
+	font-weight: $font-weight-bold;
+	line-height: 1;
+	text-decoration: none;
+	white-space: nowrap;
+	cursor: pointer;
+
+	&:focus-visible {
+		outline: $focus-ring-width solid $color-focus-ring;
+		outline-offset: $focus-ring-offset;
+	}
+
+	&--primary {
+		border-color: $color-primary;
+		background-color: $color-primary;
+
+		&:hover:not(:disabled, [aria-disabled='true']) {
+			border-color: $color-primary-hover;
+			background-color: $color-primary-hover;
+		}
+	}
+
+	&--outline {
+		border-color: $color-primary;
+		background-color: $color-bg;
+
+		&:hover:not(:disabled, [aria-disabled='true']) {
+			background-color: $color-primary-subtle;
+		}
+	}
+
+	&--sm {
+		height: $button-height-sm;
+	}
+
+	&--block {
+		display: flex;
+		width: 100%;
+	}
+
+	// 無効（<button disabled> と <a aria-disabled="true">）
+	&:disabled,
+	&[aria-disabled='true'] {
+		border-color: $color-disabled-bg;
+		background-color: $color-disabled-bg;
+		color: $color-disabled-text;
+		cursor: not-allowed;
+	}
+}

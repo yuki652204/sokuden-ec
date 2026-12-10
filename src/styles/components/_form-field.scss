@@ -1,0 +1,63 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+.form-field {
+	display: flex;
+	flex-direction: column;
+	gap: $space-unit;
+	width: 100%;
+
+	// 2 つ並べるとき用（親を flex・gap: $space-unit * 2 で包む）
+	&--half {
+		width: calc((100% - #{$space-unit * 2}) / 2);
+	}
+
+	&__label {
+		color: $color-text;
+		font-size: $font-size-base;
+		font-weight: $font-weight-bold;
+	}
+
+	&__input {
+		width: 100%;
+		height: $input-height;
+		padding-inline: $space-unit * 2;
+		border: $border-width solid $color-input-border;
+		border-radius: $radius;
+		background-color: $color-bg;
+		color: $color-text;
+		font-family: inherit;
+		font-size: $font-size-input-sp;
+
+		@include pc {
+			font-size: $font-size-base;
+		}
+
+		&::placeholder {
+			color: $color-placeholder;
+			opacity: 1;
+		}
+
+		&:focus-visible {
+			outline: $focus-ring-width solid $color-focus-ring;
+			outline-offset: $focus-ring-offset;
+		}
+
+		&:disabled {
+			border-color: $color-disabled-bg;
+			background-color: $color-disabled-bg;
+			color: $color-disabled-text;
+			cursor: not-allowed;
+		}
+	}
+
+	&--error &__input {
+		border-color: $color-error;
+	}
+
+	&__error {
+		margin: 0;
+		color: $color-error;
+		font-size: $font-size-sm;
+	}
+}

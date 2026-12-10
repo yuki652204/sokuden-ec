@@ -1,0 +1,62 @@
+---
+import '../styles/components/_form-field.scss';
+
+interface Props {
+	/** input の id。label の for と結ぶため必須 */
+	id: string;
+	label: string;
+	/** 省略すると id と同じ */
+	name?: string;
+	type?: 'text' | 'email' | 'password' | 'tel' | 'url' | 'search' | 'number';
+	value?: string;
+	placeholder?: string;
+	required?: boolean;
+	disabled?: boolean;
+	/** 例：email、tel、family-name、current-password */
+	autocomplete?: string;
+	inputmode?: 'none' | 'text' | 'decimal' | 'numeric' | 'tel' | 'search' | 'email' | 'url';
+	/** エラー文。あると aria-invalid と aria-describedby を付ける */
+	error?: string;
+	/** 2 つ並べるとき用。並べる親は flex で包む */
+	half?: boolean;
+}
+
+const {
+	id,
+	label,
+	name = id,
+	type = 'text',
+	value,
+	placeholder,
+	required = false,
+	disabled = false,
+	autocomplete,
+	inputmode,
+	error,
+	half = false,
+} = Astro.props;
+
+const errorId = `${id}-error`;
+const hasError = Boolean(error);
+---
+
+<div class:list={['form-field', half && 'form-field--half', hasError && 'form-field--error']}>
+	<label class="form-field__label" for={id}>
+		{label}{required && '（必須）'}
+	</label>
+	<input
+		class="form-field__input"
+		id={id}
+		name={name}
+		type={type}
+		value={value}
+		placeholder={placeholder}
+		required={required}
+		disabled={disabled}
+		autocomplete={autocomplete}
+		inputmode={inputmode}
+		aria-invalid={hasError ? 'true' : undefined}
+		aria-describedby={hasError ? errorId : undefined}
+	/>
+	{hasError && <p class="form-field__error" id={errorId}>{error}</p>}
+</div>
