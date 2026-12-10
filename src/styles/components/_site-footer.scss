@@ -4,14 +4,15 @@
 // 縦の位置はカンプの座標（フッターの上端が y = 0）に合わせている
 
 .site-footer {
-	height: $footer-height-sp;
+	// 文字の間隔を広げても中身がはみ出さないよう min-height（WCAG 2.1 1.4.12）
+	min-height: $footer-height-sp;
 	padding: 0 $gutter-sp;
 	background-color: $color-footer-bg;
 	color: $color-text-strong;
 	text-align: center;
 
 	@include pc {
-		height: $footer-height-pc;
+		min-height: $footer-height-pc;
 		padding-inline: $gutter-pc;
 	}
 

@@ -2,14 +2,32 @@
 @use '../tools/media' as *;
 
 // トップのヒーロー。位置はカンプの座標（ヒーローの上端が y = 0）に合わせている
+// 文字とボタンは上から順に並べ、高さは min-height にする。
+// 文字の間隔を広げたとき（WCAG 2.1 1.4.12）に、文字とボタンが重ならず、ヒーローが伸びるように
+
+// ボタンの上の余白（1 行目の上端からボタンの上端までから、見出しの高さを引く）。
+// 2 行目は「10%OFF」の字が大きいため、行の箱が行の高さより高くなる（実測 SP +4px、PC +7px）
+$hero-button-gap-sp: $hero-button-top-sp - $hero-title-top-sp - $line-height-hero-period-sp - $line-height-hero-catch-sp - $hero-catch-box-extra-sp; // 56
+$hero-button-gap-pc: $hero-button-top-pc - $hero-title-top-pc - $line-height-hero-pc * 2 - $hero-catch-gap-pc - $hero-catch-box-extra-pc; // 29
+// ボタンの下からヒーローの下端まで
+$hero-bottom-sp: $hero-height-sp - $hero-button-top-sp - $hero-button-height-sp; // 9
+$hero-bottom-pc: $hero-height-pc - $hero-button-top-pc - $hero-button-height-pc; // 94
+
 .hero {
 	position: relative;
 	// overflow: hidden は付けない（SP のボタンの押せる範囲がヒーローの下端を 0.5px 越えるため）
-	height: $hero-height-sp;
+	min-height: $hero-height-sp;
+	padding: $hero-title-top-sp $gutter-home-sp $hero-bottom-sp;
 	color: $color-hero-text;
 
+	// 768〜1023px は左端を 40 にそろえ、1024px から 108
 	@include pc {
-		height: $hero-height-pc;
+		min-height: $hero-height-pc;
+		padding: $hero-title-top-pc $gutter-pc $hero-bottom-pc;
+	}
+
+	@include lg {
+		padding-inline: $hero-inset-pc;
 	}
 
 	// 背景の写真（左右 50% ずつ）
@@ -63,24 +81,16 @@
 		}
 	}
 
+	// 背景の写真（絶対配置）より前に出すため position: relative
 	&__title {
-		position: absolute;
-		top: $hero-title-top-sp;
-		left: $gutter-home-sp;
+		position: relative;
 		margin: 0;
 		font-family: $font-family-display;
 		font-size: $font-size-hero-sp;
 		font-weight: $font-weight-black;
 
-		// 768〜1023px は左端を 40 にそろえ、1024px から 108
 		@include pc {
-			top: $hero-title-top-pc;
-			left: $gutter-pc;
 			font-size: $font-size-hero-pc;
-		}
-
-		@include lg {
-			left: $hero-inset-pc;
 		}
 	}
 
@@ -117,14 +127,13 @@
 	}
 
 	&__button {
-		position: absolute;
-		top: $hero-button-top-sp;
-		left: $gutter-home-sp;
+		position: relative;
 		display: flex;
 		align-items: center;
 		justify-content: center;
 		width: $hero-button-width-sp;
 		height: $hero-button-height-sp;
+		margin-top: $hero-button-gap-sp;
 		border-radius: $hero-button-radius-sp;
 		background-color: $color-hero-button-bg-sp;
 		color: $color-hero-button-text-sp;
@@ -146,10 +155,9 @@
 		}
 
 		@include pc {
-			top: $hero-button-top-pc;
-			left: $gutter-pc;
 			width: $hero-button-width-pc;
 			height: $hero-button-height-pc;
+			margin-top: $hero-button-gap-pc;
 			border-radius: $radius;
 			background-color: $color-hero-button-bg-pc;
 			color: $color-hero-button-text-pc;
@@ -157,10 +165,6 @@
 			&::before {
 				content: none;
 			}
-		}
-
-		@include lg {
-			left: $hero-inset-pc;
 		}
 	}
 }

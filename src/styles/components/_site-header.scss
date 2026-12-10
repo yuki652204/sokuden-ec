@@ -18,7 +18,8 @@ $menu-hit-inset: ($tap-target-min - $header-menu-width) * 0.5;
 		align-items: flex-start;
 		justify-content: space-between;
 		// ヘッダーは横幅いっぱい（本文の $content-max-width には合わせない）
-		height: $header-height-sp;
+		// 文字の間隔を広げても中身がはみ出さないよう min-height（WCAG 2.1 1.4.12）
+		min-height: $header-height-sp;
 		padding-inline: $gutter-header-sp;
 
 		// 768〜1023px：ヒーロー・見出し・一覧の左端 40 にそろえる
@@ -27,7 +28,7 @@ $menu-hit-inset: ($tap-target-min - $header-menu-width) * 0.5;
 		}
 
 		@include lg {
-			height: $header-height-pc;
+			min-height: $header-height-pc;
 			padding-inline: $gutter-header-pc;
 		}
 	}

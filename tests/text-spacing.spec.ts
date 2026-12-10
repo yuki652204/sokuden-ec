@@ -1,0 +1,189 @@
+import { test, expect, type Page } from '@playwright/test';
+
+/**
+ * WCAG 2.1 1.4.12（文字の間隔）。
+ * 行の高さ 1.5、段落の後ろ 2em、字間 0.12em、単語の間 0.16em を全体に当てても、
+ * 文字が切れず、重ならず、操作できることを確かめる。
+ */
+const TEXT_SPACING_CSS = `
+	*, *::before, *::after {
+		line-height: 1.5 !important;
+		letter-spacing: 0.12em !important;
+		word-spacing: 0.16em !important;
+	}
+	p {
+		margin-bottom: 2em !important;
+	}
+`;
+
+const pages = [
+	{ name: 'トップ', path: '/' },
+	{ name: 'スタイルガイド', path: '/styleguide/' },
+	{ name: '404', path: '/this-page-does-not-exist' },
+];
+// 指定の 4 つに、カードが一番狭くなる 1024px（ランキングのラベルを出す最小の幅）を足す
+const widths = [320, 375, 768, 1024, 1440];
+
+type Report = { scroll: string[]; clipped: string[]; overlaps: string[]; blocked: string[] };
+
+const inspect = (page: Page) =>
+	page.evaluate((): Report => {
+		const vw = document.documentElement.clientWidth;
+		const r2 = (v: number) => Math.round(v * 10) / 10;
+		const label = (el: Element) => {
+			const cls = typeof el.className === 'string' && el.className ? `.${el.className.split(' ')[0]}` : el.tagName.toLowerCase();
+			const text = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 16);
+			return `${cls}「${text}」`;
+		};
+		const isShown = (el: Element) => {
+			for (let e: Element | null = el; e; e = e.parentElement) {
+				const s = getComputedStyle(e);
+				if (s.display === 'none' || s.visibility === 'hidden' || (e as HTMLElement).hidden) return false;
+			}
+			return true;
+		};
+		// 画面に出さない部品（読み上げ専用・フォーカスしたときだけ出る「本文へスキップ」）は対象外
+		const excluded = (el: Element) => Boolean(el.closest('[class*="sr-only"], .skip-link'));
+
+		// 文字（テキストノード）ごとの矩形
+		const texts: { el: Element; rects: DOMRect[]; size: number }[] = [];
+		const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+		for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+			const el = n.parentElement;
+			if (!el || !(n.textContent || '').trim() || excluded(el) || !isShown(el) || el.closest('script, style')) continue;
+			const range = document.createRange();
+			range.selectNodeContents(n);
+			// 文字の箱は上下に余白を含むため、字の形に近づける（上下を 0.15em ずつ、右を字間の分だけ縮める）
+			const style = getComputedStyle(el);
+			const size = parseFloat(style.fontSize);
+			const spacing = parseFloat(style.letterSpacing) || 0;
+			const rects = [...range.getClientRects()]
+				.filter((r) => r.width > 0.5 && r.height > 0.5)
+				.map((r) => new DOMRect(r.left, r.top + size * 0.15, Math.max(0, r.width - spacing), Math.max(0, r.height - size * 0.3)));
+			if (rects.length) texts.push({ el, rects, size });
+		}
+
+		// 1. 横スクロール
+		const scroll = document.documentElement.scrollWidth > vw ? [`scrollWidth ${document.documentElement.scrollWidth} > ${vw}`] : [];
+
+		// 2. 文字が切れる：overflow が visible 以外の祖先、clip-path の三角、画面の左右の外
+		const clipped: string[] = [];
+		for (const t of texts) {
+			for (const r of t.rects) {
+				if (r.right > vw + 0.5 || r.left < -0.5) clipped.push(`${label(t.el)} が画面の外（${r2(r.left)}〜${r2(r.right)}）`);
+				for (let a = t.el.parentElement; a && a !== document.body; a = a.parentElement) {
+					const s = getComputedStyle(a);
+					const box = a.getBoundingClientRect();
+					if (s.overflowX !== 'visible' || s.overflowY !== 'visible') {
+						const tol = 0.5;
+						if (r.left < box.left - tol || r.right > box.right + tol || r.top < box.top - tol || r.bottom > box.bottom + tol) {
+							clipped.push(`${label(t.el)} が ${label(a)}（overflow: ${s.overflowX} ${s.overflowY}）の外`);
+						}
+					}
+					// 左上の直角三角形（polygon(0 0, 100% 0, 0 100%)）。文字の右下（ベースラインの近く）が斜辺の内側か
+					if (s.clipPath.startsWith('polygon(0px 0px, 100% 0px, 0px 100%)')) {
+						// 縮めた箱の下端は、ベースラインのすぐ下
+						const x = r.right - box.left;
+						const y = r.bottom - box.top;
+						if (x / box.width + y / box.height > 1) clipped.push(`${label(t.el)} が三角（${label(a)}）の外`);
+					}
+				}
+			}
+		}
+
+		// 3. 重なる：違う要素の文字どうし、文字と（それを含まない）リンク・ボタン
+		const overlaps: string[] = [];
+		const inter = (a: DOMRect, b: DOMRect) => {
+			const w = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+			const h = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+			return w > 1 && h > 1 ? w * h : 0;
+		};
+		for (let i = 0; i < texts.length; i++) {
+			for (let j = i + 1; j < texts.length; j++) {
+				const a = texts[i], b = texts[j];
+				if (a.el === b.el) continue;
+				for (const ra of a.rects) for (const rb of b.rects) {
+					if (inter(ra, rb) > 2) overlaps.push(`${label(a.el)} と ${label(b.el)}`);
+				}
+			}
+		}
+		const controls = [...document.querySelectorAll('a[href], button, input, select, textarea')].filter((c) => isShown(c) && !excluded(c));
+		for (const c of controls) {
+			const cr = c.getBoundingClientRect();
+			for (const t of texts) {
+				if (c.contains(t.el) || t.el.contains(c)) continue;
+				for (const r of t.rects) if (inter(cr, r) > 2) overlaps.push(`${label(t.el)} と ${label(c)}（押せる部品）`);
+			}
+		}
+
+		// 4. 操作できる：押せる部品の中心が、ほかの要素に覆われていない
+		const blocked: string[] = [];
+		for (const c of controls) {
+			c.scrollIntoView({ block: 'center', inline: 'center' });
+			const r = c.getBoundingClientRect();
+			if (r.width === 0 || r.height === 0) continue;
+			const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+			const ok = hit && (hit === c || c.contains(hit) || (c instanceof HTMLInputElement && c.labels && [...c.labels].some((l) => l.contains(hit))));
+			if (!ok) blocked.push(`${label(c)} の中心が ${hit ? label(hit) : '（なし）'} に覆われている`);
+		}
+		window.scrollTo(0, 0);
+
+		const uniq = (xs: string[]) => [...new Set(xs)];
+		return { scroll, clipped: uniq(clipped), overlaps: uniq(overlaps), blocked: uniq(blocked) };
+	});
+
+const applySpacing = async (page: Page) => {
+	await page.addStyleTag({ content: TEXT_SPACING_CSS });
+	await page.evaluate(() => document.fonts.ready);
+};
+
+for (const { name, path } of pages) {
+	for (const width of widths) {
+		test(`1.4.12 文字の間隔：${name}（${width}px）`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await page.goto(path);
+			await applySpacing(page);
+			const report = await inspect(page);
+			expect(report, JSON.stringify(report, null, 1)).toEqual({ scroll: [], clipped: [], overlaps: [], blocked: [] });
+		});
+	}
+}
+
+// SP のメニューを開いた状態（メニューは 1023px まで）
+for (const width of [320, 375, 768]) {
+	test(`1.4.12 文字の間隔：トップ（${width}px、メニューを開いた状態）`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto('/');
+		await applySpacing(page);
+		await page.getByRole('button', { name: 'メニュー' }).click();
+		const menu = page.locator('#site-header-menu');
+		await expect(menu).toBeVisible();
+		// メニューの項目どうし・ヘッダーとの重なりと、項目が押せるかを確かめる（本文はメニューの下に隠れるため対象外）
+		const report = await page.evaluate(() => {
+			const menu = document.querySelector('#site-header-menu')!;
+			const header = document.querySelector('.site-header')!;
+			const links = [...menu.querySelectorAll('a')];
+			const issues: string[] = [];
+			const rects = links.map((a) => a.getBoundingClientRect());
+			rects.forEach((r, i) => {
+				const text = links[i].textContent!.trim();
+				const range = document.createRange();
+				range.selectNodeContents(links[i]);
+				const tr = range.getBoundingClientRect();
+				if (tr.top < r.top - 0.5 || tr.bottom > r.bottom + 0.5) issues.push(`「${text}」の文字が項目の外`);
+				if (tr.right > document.documentElement.clientWidth) issues.push(`「${text}」が画面の外`);
+				if (i > 0 && r.top < rects[i - 1].bottom - 0.5) issues.push(`「${text}」が前の項目と重なる`);
+				const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+				if (!hit || !links[i].contains(hit)) issues.push(`「${text}」の中心が覆われている`);
+			});
+			const inner = header.querySelector('.site-header__inner')!.getBoundingClientRect();
+			if (menu.getBoundingClientRect().top < inner.bottom - 0.5) issues.push('メニューがヘッダーの部品に重なる');
+			return issues;
+		});
+		expect(report).toEqual([]);
+		// Tab でメニューの項目へ進める（操作できる）
+		await expect(menu.getByRole('link', { name: 'ホーム' })).toBeFocused();
+		await page.keyboard.press('Tab');
+		await expect(menu.getByRole('link', { name: 'カテゴリ' })).toBeFocused();
+	});
+}

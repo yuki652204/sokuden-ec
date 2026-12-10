@@ -20,7 +20,7 @@ export default defineConfig({
 	webServer: {
 		// Astro は AI エージェントの中（CLAUDECODE・AI_AGENT がある）だと preview を自動でバックグラウンドに回し、
 		// Playwright が「サーバーが終了した」と判断するため、この 2 つを外して前面で動かす
-		command: `npx astro build && env -u CLAUDECODE -u AI_AGENT npx astro preview --host 127.0.0.1 --port ${port}`,
+		command: `npx astro build && env -u CLAUDECODE -u AI_AGENT npx astro preview --ignore-lock --host 127.0.0.1 --port ${port}`,
 		url: `http://127.0.0.1:${port}/`,
 		reuseExistingServer: false,
 		timeout: 120_000,

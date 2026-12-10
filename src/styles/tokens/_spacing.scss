@@ -31,6 +31,8 @@ $hero-inset-pc: 108px; // PC の文字・ボタンの左端
 $hero-title-top-sp: 34px; // 1 行目の行の上端（ベースライン 60 になる位置）
 $hero-title-top-pc: 152px; // 1 行目の行の上端（ベースライン 203 になる位置）
 $hero-catch-gap-pc: 16px; // 1 行目と 2 行目のすき間（2 行目のベースライン 286 になる値）
+$hero-catch-box-extra-sp: 4px; // 2 行目の行の箱が、行の高さより高い分（「10%OFF」が大きいため。実測）
+$hero-catch-box-extra-pc: 7px;
 $hero-button-top-sp: 166px;
 $hero-button-top-pc: 324px;
 $hero-button-width-sp: 125px;
