@@ -5,7 +5,9 @@
 	"compatibility_date": "2026-12-01",
 	// 静的ファイルの配信元（astro build の出力先）
 	"assets": {
-		"directory": "./dist"
+		"directory": "./dist",
+		// ないページは dist/404.html をステータス 404 で返す
+		"not_found_handling": "404-page"
 	},
 	// *.workers.dev のサブドメインでも公開する
 	"workers_dev": true,

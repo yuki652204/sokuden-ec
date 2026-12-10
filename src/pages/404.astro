@@ -1,0 +1,15 @@
+---
+import '../styles/pages/_not-found.scss';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Button from '../components/Button.astro';
+---
+
+<BaseLayout title="ページが見つかりません">
+	<div class="not-found">
+		<h1 class="not-found__title">ページが見つかりません</h1>
+		<p class="not-found__text">
+			お探しのページは、移動または削除されたか、URL が間違っている可能性があります。
+		</p>
+		<Button href="/">トップへ戻る</Button>
+	</div>
+</BaseLayout>
