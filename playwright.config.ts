@@ -8,6 +8,8 @@ const port = 4322;
 
 export default defineConfig({
 	testDir: './tests',
+	// tests/unit/ は npm run test:unit（node:test）で動かす
+	testIgnore: ['unit/**'],
 	fullyParallel: true,
 	forbidOnly: Boolean(process.env.CI),
 	retries: 0,
