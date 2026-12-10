@@ -5,10 +5,11 @@
 	// 1024px 以上：中身（見出し・一覧）の最大幅 961 で中央。左右の余白は 64 以上
 	max-width: $product-grid-max-width + $gutter-home-lg * 2;
 	margin-inline: auto;
-	padding: $home-heading-top-sp $gutter-home-sp $sale-section-bottom-sp;
+	// 下の余白は付けない（ランキングの見出しまでの距離は .ranking-section で決める）
+	padding: $home-heading-top-sp $gutter-home-sp 0;
 
 	@include pc {
-		padding: $home-heading-top-pc $gutter-pc $sale-section-bottom-pc;
+		padding: $home-heading-top-pc $gutter-pc 0;
 	}
 
 	@include lg {

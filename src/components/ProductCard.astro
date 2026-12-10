@@ -2,16 +2,28 @@
 import '../styles/components/_product-card.scss';
 import { Image } from 'astro:assets';
 import { formatPriceYen, type Product } from '../data/products';
+import { RATING_MAX, type Ranking } from '../data/rankings';
 
 interface Props {
 	product: Product;
+	/** 渡すと、ランキング用（.product-card--ranked）にする */
+	ranking?: Ranking;
 }
 
-const { product } = Astro.props;
+const { product, ranking } = Astro.props;
+const stars = Array.from({ length: RATING_MAX }, (_, i) => (ranking ? i < ranking.rating : false));
 ---
 
 <!-- 詳細ページがまだないため、リンクにしない -->
-<div class="product-card">
+<div class:list={['product-card', { 'product-card--ranked': ranking }]}>
+	{ranking && (
+		<>
+			<p class={`product-card__rank product-card__rank--${ranking.rank}`}>
+				<span class="product-card__rank-number">{ranking.rank}</span><span class="product-card__sr-only">位</span>
+			</p>
+			<p class="product-card__label">{ranking.label}</p>
+		</>
+	)}
 	<div class="product-card__media">
 		<Image class="product-card__image" src={product.imageSrc} alt={`${product.model} の商品イメージ`} />
 	</div>
@@ -20,5 +32,23 @@ const { product } = Astro.props;
 		<p class="product-card__price">
 			{formatPriceYen(product.price_yen)}<span class="product-card__tax">（税込）</span>
 		</p>
+		{ranking && (
+			<p class="product-card__rating">
+				<!-- 星の絵と件数の数字は読み上げず、まとめた文で伝える -->
+				<span class="product-card__sr-only">{`${RATING_MAX}段階中${ranking.rating}、評価${ranking.review_count}件`}</span>
+				<span class="product-card__stars" aria-hidden="true">
+					{stars.map((filled) => (
+						<svg
+							class:list={['product-card__star', { 'product-card__star--empty': !filled }]}
+							viewBox="0 0 24 24"
+							focusable="false"
+						>
+							<path d="M12 .8l3.4 7.1 7.8 1-5.7 5.4 1.4 7.7L12 18.3 5.1 22l1.4-7.7L.8 8.9l7.8-1z" />
+						</svg>
+					))}
+				</span>
+				<span class="product-card__review-count" aria-hidden="true">{ranking.review_count}</span>
+			</p>
+		)}
 	</div>
 </div>

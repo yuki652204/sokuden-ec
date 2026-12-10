@@ -1,0 +1,19 @@
+---
+import '../styles/components/_ranking-section.scss';
+import '../styles/components/_product-grid.scss';
+import ProductCard from './ProductCard.astro';
+import { rankings } from '../data/rankings';
+---
+
+<!-- ランキング。ヘッダーの「ランキング」（#ranking）の移動先 -->
+<section class="ranking-section" id="ranking" aria-labelledby="ranking-title">
+	<h2 class="ranking-section__title" id="ranking-title">ランキング</h2>
+	<!-- 列・横のすき間は .product-grid と同じ。縦の位置だけ --ranking で変える -->
+	<ol class="product-grid product-grid--ranking">
+		{rankings.map((ranking) => (
+			<li class="product-grid__item">
+				<ProductCard product={ranking.product} ranking={ranking} />
+			</li>
+		))}
+	</ol>
+</section>

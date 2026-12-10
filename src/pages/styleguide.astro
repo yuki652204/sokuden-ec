@@ -5,6 +5,7 @@ import Button from '../components/Button.astro';
 import FormField from '../components/FormField.astro';
 import ProductCard from '../components/ProductCard.astro';
 import { products } from '../data/products';
+import { rankings } from '../data/rankings';
 ---
 
 <BaseLayout title="スタイルガイド">
@@ -49,6 +50,18 @@ import { products } from '../data/products';
 			<p class="styleguide__caption">幅 255px（1024px 以上は PC、それ未満は SP の文字の大きさと画像の縦横比）。背景が白のため、確認用に灰色の上に置く</p>
 			<div class="styleguide__card">
 				<ProductCard product={products[0]} />
+			</div>
+		</section>
+
+		<section class="styleguide__section" aria-labelledby="sg-ranked-card">
+			<h2 class="styleguide__heading" id="sg-ranked-card">ランキングのカード（ProductCard ranking / .product-card--ranked）</h2>
+			<p class="styleguide__caption">1〜3 位。1024px 以上でラベルを出す</p>
+			<div class="styleguide__row">
+				{rankings.map((ranking) => (
+					<div class="styleguide__card">
+						<ProductCard product={ranking.product} ranking={ranking} />
+					</div>
+				))}
 			</div>
 		</section>
 

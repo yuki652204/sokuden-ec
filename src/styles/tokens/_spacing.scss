@@ -107,6 +107,35 @@ $product-grid-row-gap-pc: 59px; // 768px〜
 $product-grid-col-gap-lg: 98px; // 1024px〜
 $product-grid-top-sp: 32px; // 見出しの行の下から 1 段目のカードの上端まで（見出しのベースラインから 37）
 $product-grid-top-pc: 60px; // 同（見出しのベースラインから 66）
-$sale-section-bottom-sp: 54px; // 最後のカードの下端からフッターまで
-$sale-section-bottom-pc: 89px;
+
+// ランキング（PR #14。y と x はカードの左上が 0。SP の値は 1023px まで、PC の値は 1024px から）
+$ranking-heading-top-sp: 158px; // セール欄の最後のカードの下端から見出しの行の上端まで（ベースライン 178）
+$ranking-heading-top-pc: 154px; // 同（ベースライン 181）
+$ranking-grid-top-sp: 16px; // 見出しの行の下からカードの上端まで（見出しのベースラインから 21）
+$ranking-grid-top-pc: 34px; // 同（見出しのベースラインから 41）
+$ranking-grid-row-gap-sp: 82px; // SP の 1 段目の上端から 2 段目の上端まで 314（カードの高さ 232 ＋ 82）
+$ranking-section-bottom-sp: 57px; // 最後の星の下端からフッターまで
+$ranking-section-bottom-pc: 98px;
+$rank-badge-width-sp: 50px; // 順位の三角
+$rank-badge-height-sp: 53px;
+$rank-badge-width-lg: 64px;
+$rank-badge-height-lg: 68px;
+$rank-number-left-sp: 8px; // 順位の数字の左端
+$rank-number-left-lg: 13px;
+$rank-number-top-sp: 6px; // 順位の数字の行の上端（ベースライン 23）
+$rank-number-top-lg: 10px; // 同（ベースライン 30）
+$rank-label-top-lg: 18px; // ラベルの行の上端（ベースライン 48）。横は三角の右端からカードの右端までの中央
+$product-card-ranked-media-top-sp: 20px; // 画像の範囲 y 20〜160
+$product-card-ranked-media-height-sp: 140px;
+$product-card-ranked-media-top-lg: 57px; // 画像の範囲 y 57〜229
+$product-card-ranked-media-height-lg: 172px;
+$product-card-ranked-model-top-sp: 11px; // 区切り線の下から型番の行の上端まで（ベースライン 184）
+$rating-top-sp: 15px; // 価格の行の下から星の上端まで（星 y 220）
+$rating-top-lg: 46px; // 同（星 y 341）
+$rating-inset-lg: 30px; // PC の星の左端（SP は型番と同じ $product-card-inset-sp）
+$star-size-sp: 12px;
+$star-size-lg: 23px;
+$star-gap-sp: 4px; // 星どうし、星と件数のすき間
+$star-gap-lg: 8px;
 $styleguide-card-width: 255px; // /styleguide で商品カードを置く幅
+$sr-only-size: 1px; // 読み上げ専用の文字の箱（画面には出さない）

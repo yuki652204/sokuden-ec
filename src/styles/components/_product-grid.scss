@@ -20,6 +20,16 @@
 		column-gap: $product-grid-col-gap-lg;
 	}
 
+	// ランキング（ol）。列・横のすき間はそのまま、縦の位置だけ変える
+	&--ranking {
+		row-gap: $ranking-grid-row-gap-sp;
+		margin-top: $ranking-grid-top-sp;
+
+		@include pc {
+			margin-top: $ranking-grid-top-pc;
+		}
+	}
+
 	&__item {
 		display: flex;
 		min-width: 0;

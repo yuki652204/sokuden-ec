@@ -1,0 +1,30 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+// ランキング。横の並びと見出しは .sale-section と同じ
+.ranking-section {
+	max-width: $product-grid-max-width + $gutter-home-lg * 2;
+	margin-inline: auto;
+	padding: $ranking-heading-top-sp $gutter-home-sp $ranking-section-bottom-sp;
+
+	@include pc {
+		padding: $ranking-heading-top-pc $gutter-pc $ranking-section-bottom-pc;
+	}
+
+	@include lg {
+		padding-inline: $gutter-home-lg;
+	}
+
+	&__title {
+		margin: 0;
+		color: $color-text-strong;
+		font-size: $font-size-h2;
+		font-weight: $font-weight-medium;
+		line-height: $line-height-tight;
+
+		@include pc {
+			font-size: $font-size-h2-pc;
+			font-weight: $font-weight-black;
+		}
+	}
+}
