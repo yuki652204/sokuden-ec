@@ -1,0 +1,77 @@
+---
+import '../styles/pages/_styleguide.scss';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Button from '../components/Button.astro';
+import FormField from '../components/FormField.astro';
+---
+
+<BaseLayout title="スタイルガイド">
+	<div class="styleguide">
+		<h1 class="styleguide__title">スタイルガイド</h1>
+
+		<section class="styleguide__section" aria-labelledby="sg-button">
+			<h2 class="styleguide__heading" id="sg-button">ボタン（Button / .button）</h2>
+
+			<p class="styleguide__caption">--primary（通常・無効）</p>
+			<div class="styleguide__row">
+				<Button>カートに入れる</Button>
+				<Button disabled>カートに入れる</Button>
+			</div>
+
+			<p class="styleguide__caption">--outline（通常・無効）</p>
+			<div class="styleguide__row">
+				<Button variant="outline">お気に入りに追加</Button>
+				<Button variant="outline" disabled>お気に入りに追加</Button>
+			</div>
+
+			<p class="styleguide__caption">リンク（href あり → &lt;a&gt;）（通常・無効）</p>
+			<div class="styleguide__row">
+				<Button href="#">詳細はこちら</Button>
+				<Button href="#" variant="outline">詳細はこちら</Button>
+				<Button href="#" disabled>詳細はこちら</Button>
+			</div>
+
+			<p class="styleguide__caption">--sm（ヘッダーのログイン用、高さ 40px）</p>
+			<div class="styleguide__row">
+				<Button href="#" size="sm">ログイン</Button>
+			</div>
+
+			<p class="styleguide__caption">--block（横幅いっぱい）</p>
+			<Button block>カートに入れる</Button>
+			<p class="styleguide__caption">--block --outline</p>
+			<Button block variant="outline">お気に入りに追加</Button>
+		</section>
+
+		<section class="styleguide__section" aria-labelledby="sg-form-field">
+			<h2 class="styleguide__heading" id="sg-form-field">入力欄（FormField / .form-field）</h2>
+
+			<div class="styleguide__form">
+				<FormField
+					id="sg-email"
+					label="メールアドレス"
+					type="email"
+					placeholder="example@example.com"
+					autocomplete="email"
+					inputmode="email"
+					required
+				/>
+				<FormField id="sg-password" label="パスワード" type="password" placeholder="パスワード" autocomplete="current-password" />
+				<FormField id="sg-disabled" label="無効" value="変更できません" disabled />
+				<FormField
+					id="sg-tel"
+					label="電話番号"
+					type="tel"
+					value="03-xxxx"
+					autocomplete="tel"
+					inputmode="tel"
+					required
+					error="電話番号は数字とハイフンで入力してください。"
+				/>
+				<div class="styleguide__half-row">
+					<FormField id="sg-family-name" label="姓" placeholder="山田" autocomplete="family-name" half required />
+					<FormField id="sg-given-name" label="名" placeholder="太郎" autocomplete="given-name" half required />
+				</div>
+			</div>
+		</section>
+	</div>
+</BaseLayout>

@@ -1,5 +1,6 @@
 ---
 import '../styles/components/_site-header.scss';
+import Button from './Button.astro';
 
 interface Props {
 	/** カートの件数（デモ用の固定値） */
@@ -19,7 +20,7 @@ const navItems = [
 	<div class="site-header__inner">
 		<a class="site-header__logo" href="/">速伝promotion</a>
 
-		<!-- PC（768px〜）：ナビとログインボタン -->
+		<!-- PC（1024px〜）：ナビとログインボタン -->
 		<div class="site-header__pc">
 			<nav class="site-header__nav" aria-label="メインメニュー">
 				<ul class="site-header__nav-list">
@@ -30,10 +31,10 @@ const navItems = [
 					))}
 				</ul>
 			</nav>
-			<a class="site-header__login" href="#">ログイン</a>
+			<Button href="#" size="sm">ログイン</Button>
 		</div>
 
-		<!-- SP（〜767px）：カートとハンバーガー（開閉は未実装） -->
+		<!-- SP（〜1023px）：カートとハンバーガー（開閉は未実装） -->
 		<div class="site-header__sp">
 			<a class="site-header__cart" href="#" aria-label={`カート（${cartCount}件）`}>
 				<svg class="site-header__cart-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">

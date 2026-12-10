@@ -1,0 +1,56 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+// 確認用ページ（/styleguide）のレイアウト
+.styleguide {
+	max-width: $content-max-width + $gutter-pc * 2;
+	margin-inline: auto;
+	padding: ($space-unit * 4) $gutter-sp;
+	color: $color-text;
+
+	@include pc {
+		padding-inline: $gutter-pc;
+	}
+
+	&__title {
+		margin: 0;
+		font-size: $font-size-h2;
+	}
+
+	&__section {
+		margin-top: $space-unit * 5;
+	}
+
+	&__heading {
+		margin: 0 0 ($space-unit * 2);
+		padding-bottom: $space-unit;
+		border-bottom: $border-width solid $color-border;
+		font-size: $font-size-base;
+	}
+
+	&__caption {
+		margin: ($space-unit * 3) 0 $space-unit;
+		color: $color-text-sub;
+		font-size: $font-size-sm;
+	}
+
+	&__row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: $space-unit * 2;
+	}
+
+	&__form {
+		display: flex;
+		flex-direction: column;
+		gap: $space-unit * 3;
+		max-width: $content-max-width * 0.5;
+	}
+
+	// FormField --half を 2 つ並べる入れ物
+	&__half-row {
+		display: flex;
+		gap: $space-unit * 2;
+	}
+}

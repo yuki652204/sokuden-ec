@@ -1,0 +1,47 @@
+---
+import '../styles/components/_button.scss';
+
+interface Props {
+	/** 見た目の種類 */
+	variant?: 'primary' | 'outline';
+	/** 大きさ。sm はヘッダーなど高さ 40px の場所用 */
+	size?: 'md' | 'sm';
+	/** 横幅いっぱいにする */
+	block?: boolean;
+	/** あれば <a>、なければ <button> になる */
+	href?: string;
+	/** <button> のときの type */
+	type?: 'button' | 'submit' | 'reset';
+	disabled?: boolean;
+	class?: string;
+}
+
+const {
+	variant = 'primary',
+	size = 'md',
+	block = false,
+	href,
+	type = 'button',
+	disabled = false,
+	class: className,
+} = Astro.props;
+
+const classes = [
+	'button',
+	`button--${variant}`,
+	size === 'sm' && 'button--sm',
+	block && 'button--block',
+	className,
+];
+---
+
+{href !== undefined ? (
+	// <a> には disabled 属性がないため、無効のときは href を外して aria-disabled を付ける
+	<a class:list={classes} href={disabled ? undefined : href} aria-disabled={disabled ? 'true' : undefined}>
+		<slot />
+	</a>
+) : (
+	<button class:list={classes} type={type} disabled={disabled}>
+		<slot />
+	</button>
+)}
