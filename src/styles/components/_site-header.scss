@@ -1,6 +1,8 @@
 @use '../tokens' as *;
 @use '../tools/media' as *;
 
+// ヘッダーは中身が約 865px 必要なため、$bp-pc ではなく $bp-lg（1024px）で PC 表示に切り替える
+
 .site-header {
 	background-color: $color-bg;
 	color: $color-text;
@@ -13,19 +15,20 @@
 		height: $header-height-sp;
 		padding-inline: $gutter-sp;
 
-		@include pc {
+		@include lg {
 			height: $header-height-pc;
 			padding-inline: $gutter-header-pc;
 		}
 	}
 
 	&__logo {
+		white-space: nowrap;
 		color: inherit;
 		font-size: $font-size-logo-sp;
 		font-weight: $font-weight-bold;
 		text-decoration: none;
 
-		@include pc {
+		@include lg {
 			font-size: $font-size-logo;
 		}
 	}
@@ -34,7 +37,7 @@
 	&__pc {
 		display: none;
 
-		@include pc {
+		@include lg {
 			display: flex;
 			align-items: center;
 			gap: $space-unit * 6;
@@ -50,6 +53,7 @@
 	}
 
 	&__nav-link {
+		white-space: nowrap;
 		color: inherit;
 		font-size: $font-size-base;
 		text-decoration: none;
@@ -60,6 +64,7 @@
 	}
 
 	&__login {
+		white-space: nowrap;
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
@@ -79,7 +84,7 @@
 		align-items: center;
 		gap: $space-unit * 4;
 
-		@include pc {
+		@include lg {
 			display: none;
 		}
 	}

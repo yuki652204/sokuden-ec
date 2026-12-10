@@ -6,3 +6,10 @@
 		@content;
 	}
 }
+
+// 広い PC 幅（$bp-lg 以上）にだけ当てるスタイル
+@mixin lg {
+	@media (min-width: $bp-lg) {
+		@content;
+	}
+}
