@@ -18,3 +18,33 @@ $gutter-header-pc: 64px; // PC ヘッダーの左右の余白（横幅いっぱ�
 $border-width: 1px; // ボタン・入力欄の枠の太さ
 $focus-ring-width: 2px; // フォーカス枠の太さ
 $focus-ring-offset: 2px; // フォーカス枠と部品のすき間
+$tap-target-min: 44px; // 押せる範囲の最小の高さ
+
+// トップページ
+$gutter-home-sp: 20px; // SP のヒーローの文字・ボタンと、セクション見出しの左端
+$home-content-max-width: 960px; // PC のセクションの中身の幅（1440px のとき左端が 240px）
+
+// ヒーロー（カンプの値。y はヒーローの上端が 0）
+$hero-height-sp: 200px;
+$hero-height-pc: 463px;
+$hero-inset-pc: 108px; // PC の文字・ボタンの左端
+$hero-title-top-sp: 34px; // 1 行目の行の上端（ベースライン 60 になる位置）
+$hero-title-top-pc: 152px; // 1 行目の行の上端（ベースライン 203 になる位置）
+$hero-catch-gap-pc: 16px; // 1 行目と 2 行目のすき間（2 行目のベースライン 286 になる値）
+$hero-button-top-sp: 166px;
+$hero-button-top-pc: 324px;
+$hero-button-width-sp: 125px;
+$hero-button-height-sp: 25px; // 見た目の高さ（押せる範囲は $tap-target-min まで広げる）
+$hero-button-width-pc: 184px;
+$hero-button-height-pc: 45px;
+$hero-button-radius-sp: 1px;
+$hero-overlay-solid-until-pc: 600px; // PC：左端からここまで黒い膜を同じ濃さで重ねる
+$hero-overlay-fade-end-pc: 720px; // PC：ここで黒い膜が透明になる
+$hero-image-seam-overlap: 1px; // 左右の写真を重ねる幅（境目に隙間や線が出ないように）
+$hero-image-position-left-sp: 32% 50%; // SP の左の写真の object-position
+$hero-image-position-right-sp: 38% 50%; // SP の右の写真の object-position
+$hero-image-position-pc: 50% 50%; // PC の写真の object-position
+
+// セクション見出し（ヒーローの下端からベースラインまで。切り替えドットの分の余白を含む）
+$home-heading-top-sp: 39px; // ベースライン 58 になる位置
+$home-heading-top-pc: 84px; // ベースライン 109 になる位置

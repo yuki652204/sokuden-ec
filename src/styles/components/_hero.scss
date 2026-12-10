@@ -1,0 +1,157 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+// トップのヒーロー。位置はカンプの座標（ヒーローの上端が y = 0）に合わせている
+.hero {
+	position: relative;
+	// overflow: hidden は付けない（SP のボタンの押せる範囲がヒーローの下端を 0.5px 越えるため）
+	height: $hero-height-sp;
+	color: $color-hero-text;
+
+	@include pc {
+		height: $hero-height-pc;
+	}
+
+	// 背景の写真（左右 50% ずつ）
+	&__bg {
+		position: absolute;
+		inset: 0;
+		display: flex;
+
+		// 写真に重ねる黒い膜。SP は全面、PC は左から右へ薄くする（px で指定）
+		&::after {
+			content: '';
+			position: absolute;
+			inset: 0;
+			background-color: $color-hero-overlay;
+
+			@include pc {
+				background: linear-gradient(
+					to right,
+					$color-hero-overlay 0,
+					$color-hero-overlay $hero-overlay-solid-until-pc,
+					transparent $hero-overlay-fade-end-pc
+				);
+			}
+		}
+	}
+
+	&__image {
+		display: block;
+		flex: none;
+		width: 50%;
+		height: 100%;
+		object-fit: cover;
+		object-position: $hero-image-position-pc;
+
+		&--left {
+			object-position: $hero-image-position-left-sp;
+		}
+
+		// 境目に隙間や細い線が出ないように、右の写真を左へ少し重ねる
+		&--right {
+			width: calc(50% + #{$hero-image-seam-overlap});
+			margin-left: -$hero-image-seam-overlap;
+			object-position: $hero-image-position-right-sp;
+		}
+
+		@include pc {
+			&--left,
+			&--right {
+				object-position: $hero-image-position-pc;
+			}
+		}
+	}
+
+	&__title {
+		position: absolute;
+		top: $hero-title-top-sp;
+		left: $gutter-home-sp;
+		margin: 0;
+		font-family: $font-family-display;
+		font-size: $font-size-hero-sp;
+		font-weight: $font-weight-black;
+
+		@include pc {
+			top: $hero-title-top-pc;
+			left: $hero-inset-pc;
+			font-size: $font-size-hero-pc;
+		}
+	}
+
+	// 1 行目
+	&__period {
+		display: block;
+		line-height: $line-height-hero-period-sp;
+
+		@include pc {
+			line-height: $line-height-hero-pc;
+		}
+	}
+
+	// 2 行目
+	&__catch {
+		display: block;
+		line-height: $line-height-hero-catch-sp;
+		letter-spacing: $letter-spacing-hero-sp;
+
+		@include pc {
+			margin-top: $hero-catch-gap-pc;
+			line-height: $line-height-hero-pc;
+			letter-spacing: $letter-spacing-hero-pc;
+		}
+	}
+
+	// 「10%OFF」
+	&__em {
+		font-size: $font-size-hero-em-sp;
+
+		@include pc {
+			font-size: $font-size-hero-em-pc;
+		}
+	}
+
+	&__button {
+		position: absolute;
+		top: $hero-button-top-sp;
+		left: $gutter-home-sp;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		width: $hero-button-width-sp;
+		height: $hero-button-height-sp;
+		border-radius: $hero-button-radius-sp;
+		background-color: $color-hero-button-bg-sp;
+		color: $color-hero-button-text-sp;
+		font-size: $font-size-hero-button;
+		line-height: 1;
+		text-decoration: none;
+		white-space: nowrap;
+
+		// SP：見た目は 25px のまま、押せる範囲だけ上下に広げて $tap-target-min にする
+		&::before {
+			content: '';
+			position: absolute;
+			inset: (($tap-target-min - $hero-button-height-sp) * -0.5) 0;
+		}
+
+		&:focus-visible {
+			outline: $focus-ring-width solid $color-focus-ring-inverse;
+			outline-offset: $focus-ring-offset;
+		}
+
+		@include pc {
+			top: $hero-button-top-pc;
+			left: $hero-inset-pc;
+			width: $hero-button-width-pc;
+			height: $hero-button-height-pc;
+			border-radius: $radius;
+			background-color: $color-hero-button-bg-pc;
+			color: $color-hero-button-text-pc;
+
+			&::before {
+				content: none;
+			}
+		}
+	}
+}

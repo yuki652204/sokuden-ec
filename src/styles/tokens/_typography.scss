@@ -8,3 +8,18 @@ $font-size-logo: 28px; // PC ヘッダー・フッターのロゴ
 $font-size-logo-sp: 14px; // SP ヘッダーのロゴ
 $font-weight-bold: 700;
 $font-size-input-sp: 16px; // SP の入力文字（16px 未満だと iPhone で入力時に画面が拡大される）
+$font-size-h2-pc: 24px; // PC のセクション見出し
+$font-weight-black: 900; // ヒーローの文言
+$font-family-display: 'Noto Sans JP', sans-serif; // ヒーローの文言（900 だけ読み込む）
+
+// ヒーロー（カンプの値）
+$font-size-hero-sp: 24px; // 1 行目と「なんと」「！」
+$font-size-hero-pc: 48px;
+$font-size-hero-em-sp: 32px; // 「10%OFF」
+$font-size-hero-em-pc: 64px;
+$letter-spacing-hero-sp: 1.36px; // 2 行目
+$letter-spacing-hero-pc: 4.5px;
+$line-height-hero-period-sp: 32px; // 1 行目の行の高さ（SP はカンプに指定なし。仮）
+$line-height-hero-catch-sp: 40px; // 2 行目の行の高さ（SP はカンプに指定なし。仮）
+$line-height-hero-pc: 60px; // 1 行目と「10%OFF」の行間
+$font-size-hero-button: 16px; // 「詳細はこちら」
