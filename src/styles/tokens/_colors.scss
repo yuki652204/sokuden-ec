@@ -22,8 +22,8 @@ $color-placeholder: #737373; // 入力欄のプレースホルダー（入力済
 $color-error: #C62828; // エラーの枠と文章（暫定）
 $color-focus-ring-inverse: #FFFFFF; // 暗い背景の上のフォーカス枠
 $color-hero-text: #FFFFFF; // ヒーローの文言
-$color-hero-overlay: rgba(0, 0, 0, 0.45); // ヒーローの文字の後ろを暗くする（白文字と 3:1 以上）
-$color-hero-button-bg-sp: rgba(228, 228, 228, 0.74); // #e4e4e4 の不透明度 74%
+$color-hero-overlay: rgba(0, 0, 0, 0.45); // ヒーローの写真に重ねる黒い膜（白文字と 3:1 以上）
+$color-hero-button-bg-sp: #E4E4E4;
 $color-hero-button-text-sp: #1C1C1C;
 $color-hero-button-bg-pc: #FFFFFF;
 $color-hero-button-text-pc: #000000;

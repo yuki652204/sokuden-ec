@@ -38,6 +38,12 @@ $hero-button-height-sp: 25px; // 見た目の高さ（押せる範囲は $tap-ta
 $hero-button-width-pc: 184px;
 $hero-button-height-pc: 45px;
 $hero-button-radius-sp: 1px;
+$hero-overlay-solid-until-pc: 600px; // PC：左端からここまで黒い膜を同じ濃さで重ねる
+$hero-overlay-fade-end-pc: 720px; // PC：ここで黒い膜が透明になる
+$hero-image-seam-overlap: 1px; // 左右の写真を重ねる幅（境目に隙間や線が出ないように）
+$hero-image-position-left-sp: 32% 50%; // SP の左の写真の object-position
+$hero-image-position-right-sp: 38% 50%; // SP の右の写真の object-position
+$hero-image-position-pc: 50% 50%; // PC の写真の object-position
 
 // セクション見出し（ヒーローの下端からベースラインまで。切り替えドットの分の余白を含む）
 $home-heading-top-sp: 39px; // ベースライン 58 になる位置

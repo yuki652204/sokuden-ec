@@ -1,20 +1,44 @@
 ---
 import '@fontsource/noto-sans-jp/900.css';
 import '../styles/components/_hero.scss';
+import { Image } from 'astro:assets';
 import type { Campaign } from '../data/campaign';
+import heroLeft from '../assets/hero/hero-left.jpg';
+import heroRight from '../assets/hero/hero-right.jpg';
 
 interface Props {
 	campaign: Campaign;
 }
 
 const { campaign } = Astro.props;
+
+// 写真の表示幅：高さ（SP 200px / PC 463px）に合わせて cover で広がるため、
+// 768px 以上は 720px、それ未満は約 312px あれば足りる（1440px を超えると 50vw）
+const imageWidths = [320, 480, 640, 720, 960, 1080, 1440];
+const imageSizes = '(min-width: 1440px) 50vw, (min-width: 768px) 720px, 312px';
 ---
 
 <section class="hero" aria-labelledby="hero-title">
-	<!-- 背景は飾りなので読み上げない -->
+	<!-- 背景の写真は飾りなので読み上げない。最初に見えるので遅延読み込みにせず優先する -->
 	<div class="hero__bg" aria-hidden="true">
-		<img class="hero__image" src="/images/hero/log-cutting.svg" alt="" width="720" height="463" decoding="async" />
-		<img class="hero__image" src="/images/hero/forest-felling.svg" alt="" width="720" height="463" decoding="async" />
+		<Image
+			class="hero__image hero__image--left"
+			src={heroLeft}
+			alt=""
+			format="webp"
+			widths={imageWidths}
+			sizes={imageSizes}
+			priority
+		/>
+		<Image
+			class="hero__image hero__image--right"
+			src={heroRight}
+			alt=""
+			format="webp"
+			widths={imageWidths}
+			sizes={imageSizes}
+			priority
+		/>
 	</div>
 
 	<h1 class="hero__title" id="hero-title">

@@ -12,26 +12,55 @@
 		height: $hero-height-pc;
 	}
 
-	// 背景のイラスト（左右 50% ずつ）
+	// 背景の写真（左右 50% ずつ）
 	&__bg {
 		position: absolute;
 		inset: 0;
 		display: flex;
 
-		// 白い文字の後ろを暗くする
+		// 写真に重ねる黒い膜。SP は全面、PC は左から右へ薄くする（px で指定）
 		&::after {
 			content: '';
 			position: absolute;
 			inset: 0;
 			background-color: $color-hero-overlay;
+
+			@include pc {
+				background: linear-gradient(
+					to right,
+					$color-hero-overlay 0,
+					$color-hero-overlay $hero-overlay-solid-until-pc,
+					transparent $hero-overlay-fade-end-pc
+				);
+			}
 		}
 	}
 
 	&__image {
 		display: block;
+		flex: none;
 		width: 50%;
 		height: 100%;
 		object-fit: cover;
+		object-position: $hero-image-position-pc;
+
+		&--left {
+			object-position: $hero-image-position-left-sp;
+		}
+
+		// 境目に隙間や細い線が出ないように、右の写真を左へ少し重ねる
+		&--right {
+			width: calc(50% + #{$hero-image-seam-overlap});
+			margin-left: -$hero-image-seam-overlap;
+			object-position: $hero-image-position-right-sp;
+		}
+
+		@include pc {
+			&--left,
+			&--right {
+				object-position: $hero-image-position-pc;
+			}
+		}
 	}
 
 	&__title {
