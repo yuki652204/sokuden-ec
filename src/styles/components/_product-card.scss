@@ -114,7 +114,7 @@
 		position: absolute;
 		top: 0;
 		left: 0;
-		z-index: 1;
+		z-index: $z-index-rank-badge;
 		width: $rank-badge-width-sp;
 		height: $rank-badge-height-sp;
 		margin: 0;

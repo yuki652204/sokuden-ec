@@ -149,3 +149,7 @@ $z-index-skip-link: 100; // ほかの部品より前に出す
 $z-index-header-menu: 50; // SP のメニュー（ページの中身より前）
 $header-menu-link-height: 48px; // SP のメニューの項目の高さ（押せる範囲 44px 以上）
 $motion-duration-reduced: 0.01ms; // 「動きを減らす」設定のときのアニメーションの長さ
+
+// レイアウト・重なり（PR #16。直書きをトークンにしただけで、値は前と同じ）
+$page-min-height: 100vh; // ページの最低の高さ（中身が短くてもフッターを画面の下に置く）
+$z-index-rank-badge: 1; // 順位の三角（商品の画像の上）

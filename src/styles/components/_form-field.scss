@@ -35,7 +35,7 @@
 
 		&::placeholder {
 			color: $color-placeholder;
-			opacity: 1;
+			opacity: $placeholder-opacity; // Firefox はプレースホルダーを薄くするため、色をそのまま出す
 		}
 
 		&:focus-visible {
