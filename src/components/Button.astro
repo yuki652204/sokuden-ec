@@ -4,8 +4,8 @@ import '../styles/components/_button.scss';
 interface Props {
 	/** 見た目の種類 */
 	variant?: 'primary' | 'outline';
-	/** 大きさ。sm はヘッダーなど高さ 40px の場所用 */
-	size?: 'md' | 'sm';
+	/** 大きさ。sm は高さ 40px の場所用、header は PC ヘッダーのログイン用（高さ 40・幅 134・文字 16px） */
+	size?: 'md' | 'sm' | 'header';
 	/** 横幅いっぱいにする */
 	block?: boolean;
 	/** あれば <a>、なければ <button> になる */
@@ -29,7 +29,7 @@ const {
 const classes = [
 	'button',
 	`button--${variant}`,
-	size === 'sm' && 'button--sm',
+	size !== 'md' && `button--${size}`,
 	block && 'button--block',
 	className,
 ];

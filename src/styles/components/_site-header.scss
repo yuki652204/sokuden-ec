@@ -85,13 +85,9 @@ $menu-hit-inset: ($tap-target-min - $header-menu-width) * 0.5;
 		}
 	}
 
-	// ログイン（Button --primary --sm に、ヘッダー用の大きさを重ねる）
-	&__login.button {
-		width: $header-login-width;
+	// ログイン（Button --primary --header）。ヘッダーの中の位置だけ決める
+	&__login {
 		margin-top: $header-login-top-pc;
-		padding-inline: 0;
-		border-radius: $header-login-radius;
-		font-size: $font-size-header-login;
 	}
 
 	// SP 用（カート・ハンバーガー）。押せる範囲は 44px、見た目の位置は変えない

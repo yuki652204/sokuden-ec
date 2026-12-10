@@ -45,6 +45,15 @@
 		height: $button-height-sm;
 	}
 
+	// PC ヘッダーのログイン用（幅を決め、文字を大きく、角を小さく）
+	&--header {
+		width: $header-login-width;
+		height: $button-height-sm;
+		padding-inline: 0;
+		border-radius: $header-login-radius;
+		font-size: $font-size-header-login;
+	}
+
 	&--block {
 		display: flex;
 		width: 100%;
