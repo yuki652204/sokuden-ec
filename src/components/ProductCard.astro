@@ -1,7 +1,7 @@
 ---
 import '../styles/components/_product-card.scss';
 import { Image } from 'astro:assets';
-import { formatPriceYen, type Product } from '../data/products';
+import { formatPriceYen, productPath, type Product } from '../data/products';
 import { RATING_MAX, type Ranking } from '../data/rankings';
 
 interface Props {
@@ -14,7 +14,7 @@ const { product, ranking } = Astro.props;
 const stars = Array.from({ length: RATING_MAX }, (_, i) => (ranking ? i < ranking.rating : false));
 ---
 
-<!-- 詳細ページがまだないため、リンクにしない -->
+<!-- カード全体を押せる。リンクは型番の 1 つだけで、その範囲をカード全体に広げる（Tab で止まるのは 1 回） -->
 <div class:list={['product-card', { 'product-card--ranked': ranking }]}>
 	{ranking && (
 		<>
@@ -28,7 +28,9 @@ const stars = Array.from({ length: RATING_MAX }, (_, i) => (ranking ? i < rankin
 		<Image class="product-card__image" src={product.imageSrc} alt={`${product.model} の商品イメージ`} />
 	</div>
 	<div class="product-card__body">
-		<h3 class="product-card__model">{product.model}</h3>
+		<h3 class="product-card__model">
+			<a class="product-card__link" href={productPath(product)}>{product.model}</a>
+		</h3>
 		<p class="product-card__price">
 			{formatPriceYen(product.price_yen)}<span class="product-card__tax">（税込）</span>
 		</p>

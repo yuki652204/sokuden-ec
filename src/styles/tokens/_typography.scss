@@ -47,3 +47,15 @@ $font-size-rank-lg: 24px;
 $font-size-rank-label: 32px; // PC のラベル（Noto Sans JP 500）
 $font-size-review-count-sp: 11px; // 評価の件数（Inter 400）
 $font-size-review-count-lg: 15px;
+
+// 商品詳細（PR #17）
+$font-size-breadcrumb-sp: 14px;
+$font-size-breadcrumb-pc: 16px;
+$font-size-product-name-sp: 16px; // 商品名（h1）
+$font-size-product-name-pc: 36px;
+$font-size-product-detail-price: 24px; // 価格（Inter 700）
+$font-size-product-description-sp: 16px; // 「商品説明」と仕様
+$font-size-product-description-pc: 15px;
+$line-height-product-spec: 22px; // 仕様の行の間隔
+$font-size-quantity-label-sp: 14px; // 「数量」
+$font-size-quantity-label-pc: 16px;

@@ -23,6 +23,16 @@ const productSchema = z
 			message: 'src/assets/products/ に画像がない',
 		}),
 		is_on_sale: z.boolean(),
+		/** 重量（kg）。表示は小数 1 桁 */
+		weight_kg: z.number().positive(),
+		/** 出力（kW）。表示は小数 1 桁 */
+		power_kw: z.number().positive(),
+		/** ガイドバーの長さ（cm、整数） */
+		bar_length_cm: z.number().int().positive(),
+		/** チェーンピッチ（表示する文字のまま） */
+		chain_pitch: z.enum(['1/4インチ', '0.325インチ', '3/8インチ']),
+		/** ハンドルヒーターの有無 */
+		has_heated_handle: z.boolean(),
 	})
 	.strict();
 
@@ -40,6 +50,25 @@ export type Product = z.infer<typeof productSchema> & { imageSrc: ImageMetadata 
 export const products: Product[] = result.data.map((p) => ({ ...p, imageSrc: images.get(p.image)! }));
 
 export const saleProducts = products.filter((p) => p.is_on_sale);
+
+/** 商品の分類（今はチェーンソーだけ。分類のページはまだない） */
+export const PRODUCT_CATEGORY = 'チェーンソー';
+
+/** 商品名。例：「チェーンソー SD466」 */
+export const productName = (product: Product): string => `${PRODUCT_CATEGORY} ${product.model}`;
+
+/** 商品詳細ページの URL。例：/products/01/ */
+export const productPath = (product: Product): string => `/products/${product.id}/`;
+
+/** 仕様の表示（型式・重量・出力・ガイドバー長さ・チェーンピッチ・ハンドルヒーターの順） */
+export const productSpecs = (product: Product): { term: string; value: string }[] => [
+	{ term: '型式', value: product.model },
+	{ term: '重量', value: `${product.weight_kg.toFixed(1)}kg` },
+	{ term: '出力', value: `${product.power_kw.toFixed(1)}kW` },
+	{ term: 'ガイドバー長さ', value: `${product.bar_length_cm}cm` },
+	{ term: 'チェーンピッチ', value: product.chain_pitch },
+	{ term: 'ハンドルヒーター', value: product.has_heated_handle ? '有り' : '無し' },
+];
 
 /** 表示用の価格（桁区切り付き）。例：2980 → "¥2,980" */
 export const formatPriceYen = (yen: number): string => `¥${new Intl.NumberFormat('ja-JP').format(yen)}`;

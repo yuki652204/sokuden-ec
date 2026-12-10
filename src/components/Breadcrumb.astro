@@ -1,0 +1,28 @@
+---
+import '../styles/components/_breadcrumb.scss';
+
+interface Props {
+	/** 上の階層から順に。最後の項目が今のページ。href がない項目はリンクにしない */
+	items: { label: string; href?: string }[];
+}
+
+const { items } = Astro.props;
+---
+
+<nav class="breadcrumb" aria-label="パンくずリスト">
+	<ol class="breadcrumb__list">
+		{items.map((item, i) => {
+			const isCurrent = i === items.length - 1;
+			return (
+				<li class="breadcrumb__item">
+					{i > 0 && <span class="breadcrumb__separator" aria-hidden="true">&gt;</span>}
+					{item.href && !isCurrent ? (
+						<a class="breadcrumb__link" href={item.href}>{item.label}</a>
+					) : (
+						<span aria-current={isCurrent ? 'page' : undefined}>{item.label}</span>
+					)}
+				</li>
+			);
+		})}
+	</ol>
+</nav>

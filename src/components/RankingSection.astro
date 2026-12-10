@@ -3,10 +3,21 @@ import '../styles/components/_ranking-section.scss';
 import '../styles/components/_product-grid.scss';
 import ProductCard from './ProductCard.astro';
 import { rankings } from '../data/rankings';
+
+interface Props {
+	/** 置く場所。detail は商品詳細の下（見出しまでの距離が変わる） */
+	placement?: 'home' | 'detail';
+}
+
+const { placement = 'home' } = Astro.props;
 ---
 
 <!-- ランキング。ヘッダーの「ランキング」（#ranking）の移動先 -->
-<section class="ranking-section" id="ranking" aria-labelledby="ranking-title">
+<section
+	class:list={['ranking-section', { 'ranking-section--detail': placement === 'detail' }]}
+	id="ranking"
+	aria-labelledby="ranking-title"
+>
 	<h2 class="ranking-section__title" id="ranking-title">ランキング</h2>
 	<!-- 列・横のすき間は .product-grid と同じ。縦の位置だけ --ranking で変える -->
 	<ol class="product-grid product-grid--ranking">

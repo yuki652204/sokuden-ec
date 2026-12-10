@@ -15,6 +15,15 @@
 		padding-inline: $gutter-home-lg;
 	}
 
+	// 商品詳細の下。SP は「お気に入りに追加」の下から、768px〜は画像の枠の下から見出しまで
+	&--detail {
+		padding-top: $ranking-heading-top-detail-sp;
+
+		@include pc {
+			padding-top: $ranking-heading-top-detail-pc;
+		}
+	}
+
 	&__title {
 		margin: 0;
 		color: $color-text-strong;

@@ -153,3 +153,54 @@ $motion-duration-reduced: 0.01ms; // 「動きを減らす」設定のときの�
 // レイアウト・重なり（PR #16。直書きをトークンにしただけで、値は前と同じ）
 $page-min-height: 100vh; // ページの最低の高さ（中身が短くてもフッターを画面の下に置く）
 $z-index-rank-badge: 1; // 順位の三角（商品の画像の上）
+
+// 商品詳細（PR #17）
+$menu-close-angle: 45deg; // メニューを開いている間の×の線の傾き
+$motion-duration-menu-icon: 0.2s; // 三本線 ⇄ ×の切り替え（「動きを減らす」設定では止まる）
+$opacity-hidden: 0; // 見えなくする（×の形のときの中の線）
+$button-height-lg: 56px; // 商品詳細の「カートに入れる」「お気に入りに追加」
+$button-icon-size: 20px; // ボタンの左の絵（カート・ハート）
+$button-icon-gap: 8px; // ボタンの絵と文字のすき間
+
+// パンくず（y はヘッダーの下端が 0）
+$breadcrumb-min-height-sp: 33px; // SP の帯の高さ（文字の間隔を広げると伸びる）
+$breadcrumb-top-sp: 10px; // 帯の上端から行の上端まで（ベースライン 23）
+$breadcrumb-top-pc: 110px; // ヘッダーの下端から行の上端まで（ベースライン 125）
+$breadcrumb-separator-gap: 6px; // 「>」の左右のすき間
+
+// 商品詳細（y はヘッダーの下端が 0。SP は 767px まで、PC の文字と縦の位置は 768px から）
+$product-detail-top-pc: 50px; // パンくずの行の下から画像の枠の上端まで（枠 y 176）
+$product-detail-media-width-lg: 573px; // 画像の枠（1024px〜。狭いときは縮む）
+$product-detail-media-aspect-ratio-pc: 573 / 571; // 画像の枠の幅：高さ（768px〜。SP は正方形）
+$product-detail-aside-width-pc: 280px; // 右の列の幅（768〜1023px）
+$product-detail-aside-width-lg: 320px; // 同（1024px〜）
+$product-detail-column-gap-pc: 40px; // 画像と右の列の間（768〜1023px）
+$product-detail-column-gap-lg: 61px; // 同（1024px〜）
+$product-detail-name-top-sp: 21px; // パンくずの帯の下から商品名の行の上端まで（ベースライン 69）
+$product-detail-name-top-pc: 2px; // 右の列の上端（＝画像の枠の上端）から商品名の行の上端まで（ベースライン 212）
+$product-detail-name-min-height-pc: 148px; // 商品名の行の上端から価格の行の上端まで（価格のベースライン 346。商品名が 2 行になっても価格は動かない）
+$product-detail-price-top-sp: 10px; // 商品名の行の下から価格の行の上端まで（ベースライン 100）
+$product-detail-media-top-sp: 20px; // 価格の行の下から画像の枠の上端まで（枠 y 124）
+$product-detail-description-top-sp: 66px; // 画像の枠の下から「商品説明」の行の上端まで（ベースライン 540）
+$product-detail-description-top-pc: 28px; // 価格の行の下から「商品説明」の行の上端まで（ベースライン 392）
+$product-detail-spec-top-sp: 25px; // 「商品説明」の行の下から仕様の 1 行目の上端まで（ベースライン 584）
+$product-detail-spec-top-pc: 4px; // 同（ベースライン 414）
+$product-detail-spec-term-gap: 8px; // 仕様の項目名と値のすき間
+$product-detail-spec-column-gap-lg: 24px; // 仕様の 2 列のすき間（1024px〜）
+$product-detail-quantity-top-sp: 93px; // 仕様の最後の行の下から数量の入力欄の上端まで（「数量」のベースライン 819）
+$product-detail-quantity-top-pc: 65px; // 同（入力欄 y 528）
+$quantity-label-width-sp: 55px; // 「数量」の左端から入力欄の左端まで（入力欄 x 75）
+$quantity-label-width-pc: 46px;
+$quantity-input-width: 66px;
+$quantity-input-height-sp: 44px;
+$quantity-input-height-pc: 41px;
+$quantity-label-top-sp: 15px; // 入力欄の上端から「数量」の行の上端まで（入力欄の上下の中央）
+$quantity-label-top-pc: 11px; // 同（ベースライン 554）
+$quantity-error-top: 8px; // 入力欄の下からエラー文まで
+$product-detail-cart-top-sp: 27px; // 数量の入力欄の下から「カートに入れる」の上端まで（y 862）
+$product-detail-cart-top-pc: 29px; // 同（y 598）
+$product-detail-favorite-top: 20px; // 「カートに入れる」の下から「お気に入りに追加」の上端まで（y 938 / 674）
+$product-detail-status-top: 16px; // ボタンの下から「準備中です」まで
+$ranking-heading-top-detail-sp: 93px; // 「お気に入りに追加」の下からランキングの見出しの行の上端まで（ベースラインまで 113）
+$ranking-heading-top-detail-pc: 223px; // 画像の枠の下から同（ベースラインまで 250）
+$z-index-card-link: 2; // 商品カード全体を覆うリンクの範囲（順位の三角より前）

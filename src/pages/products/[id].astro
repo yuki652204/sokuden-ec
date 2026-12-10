@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumb from '../../components/Breadcrumb.astro';
+import ProductDetail from '../../components/ProductDetail.astro';
+import RankingSection from '../../components/RankingSection.astro';
+import { PRODUCT_CATEGORY, productName, products, type Product } from '../../data/products';
+
+// products.json の商品ごとに /products/{id}/ を作る。ない id は 404 になる
+export function getStaticPaths() {
+	return products.map((product) => ({ params: { id: product.id }, props: { product } }));
+}
+
+interface Props {
+	product: Product;
+}
+
+const { product } = Astro.props;
+---
+
+<BaseLayout title={productName(product)}>
+	<!-- 分類のページはまだないため、「チェーンソー」はリンクにしない -->
+	<Breadcrumb items={[{ label: 'ホーム', href: '/' }, { label: PRODUCT_CATEGORY }, { label: product.model }]} />
+	<ProductDetail product={product} />
+	<RankingSection placement="detail" />
+</BaseLayout>

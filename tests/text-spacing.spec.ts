@@ -19,6 +19,7 @@ const TEXT_SPACING_CSS = `
 const pages = [
 	{ name: 'トップ', path: '/' },
 	{ name: 'スタイルガイド', path: '/styleguide/' },
+	{ name: '商品詳細', path: '/products/01/' },
 	{ name: '404', path: '/this-page-does-not-exist' },
 ];
 // 指定の 4 つに、カードが一番狭くなる 1024px（ランキングのラベルを出す最小の幅）を足す
@@ -147,6 +148,23 @@ for (const { name, path } of pages) {
 			expect(report, JSON.stringify(report, null, 1)).toEqual({ scroll: [], clipped: [], overlaps: [], blocked: [] });
 		});
 	}
+}
+
+// 商品詳細：数量のエラーと「準備中です」を出した状態
+for (const width of [320, 375, 768, 1024, 1440]) {
+	test(`1.4.12 文字の間隔：商品詳細（${width}px、数量のエラーと「準備中です」を出した状態）`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto('/products/01/');
+		await applySpacing(page);
+		// 数量のエラーを出したまま、お気に入りで「準備中です」を出す
+		await page.getByLabel('数量').fill('0');
+		await page.getByRole('button', { name: 'カートに入れる' }).click();
+		await expect(page.locator('#quantity-error')).toBeVisible();
+		await page.getByRole('button', { name: 'お気に入りに追加' }).click();
+		await expect(page.getByRole('status')).toHaveText('準備中です');
+		const report = await inspect(page);
+		expect(report, JSON.stringify(report, null, 1)).toEqual({ scroll: [], clipped: [], overlaps: [], blocked: [] });
+	});
 }
 
 // SP のメニューを開いた状態（メニューは 1023px まで）

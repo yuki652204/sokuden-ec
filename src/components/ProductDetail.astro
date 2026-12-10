@@ -1,0 +1,124 @@
+---
+import '../styles/components/_product-detail.scss';
+import { Image } from 'astro:assets';
+import Button from './Button.astro';
+import { formatPriceYen, productName, productSpecs, type Product } from '../data/products';
+
+interface Props {
+	product: Product;
+}
+
+const { product } = Astro.props;
+const QUANTITY_MIN = 1;
+const QUANTITY_MAX = 10;
+---
+
+<!--
+	SP：商品名 → 価格 → 画像 → 商品説明 → 数量とボタン（縦に並べる）
+	768px〜：左に画像、右の列に商品名から順に並べる
+-->
+<div class="product-detail">
+	<h1 class="product-detail__name">{productName(product)}</h1>
+	<p class="product-detail__price">
+		{formatPriceYen(product.price_yen)}<span class="product-detail__tax">（税込）</span>
+	</p>
+	<div class="product-detail__media">
+		<Image class="product-detail__image" src={product.imageSrc} alt={`${product.model} の商品イメージ`} loading="eager" />
+	</div>
+	<section class="product-detail__description" aria-labelledby="product-description-title">
+		<h2 class="product-detail__heading" id="product-description-title">商品説明</h2>
+		<dl class="product-detail__specs">
+			{productSpecs(product).map((spec) => (
+				<div class="product-detail__spec">
+					<dt class="product-detail__spec-term">{spec.term}</dt>
+					<dd class="product-detail__spec-value">{spec.value}</dd>
+				</div>
+			))}
+		</dl>
+	</section>
+	<!-- カートとお気に入りは次の PR で作る。今は押すと「準備中です」と出す -->
+	<form class="product-detail__purchase" novalidate data-purchase>
+		<div class="product-detail__quantity">
+			<label class="product-detail__quantity-label" for="quantity">数量</label>
+			<input
+				class="product-detail__quantity-input"
+				id="quantity"
+				name="quantity"
+				type="number"
+				inputmode="numeric"
+				min={QUANTITY_MIN}
+				max={QUANTITY_MAX}
+				step="1"
+				value={QUANTITY_MIN}
+				required
+				aria-describedby="quantity-error"
+				data-quantity
+			/>
+		</div>
+		<p class="product-detail__error" id="quantity-error" data-quantity-error></p>
+		<Button type="submit" size="lg" block class="product-detail__cart">
+			<svg class="button__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+				<path d="M2 3h3l2.4 11.2a1 1 0 0 0 1 .8h9.2a1 1 0 0 0 1-.76L21 7H6.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+				<circle cx="9" cy="19.5" r="1.6" fill="currentColor" />
+				<circle cx="17" cy="19.5" r="1.6" fill="currentColor" />
+			</svg>
+			カートに入れる
+		</Button>
+		<Button variant="outline" size="lg" block class="product-detail__favorite">
+			<svg class="button__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+				<path d="M12 20.3S3.5 15.2 3.5 9.1A4.6 4.6 0 0 1 12 6.6a4.6 4.6 0 0 1 8.5 2.5c0 6.1-8.5 11.2-8.5 11.2z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" />
+			</svg>
+			お気に入りに追加
+		</Button>
+		<!-- 押した結果を画面に出し、読み上げでも伝える -->
+		<p class="product-detail__status" role="status" data-status></p>
+	</form>
+</div>
+
+<script>
+	const form = document.querySelector<HTMLFormElement>('[data-purchase]');
+	const input = form?.querySelector<HTMLInputElement>('[data-quantity]');
+	const error = form?.querySelector<HTMLElement>('[data-quantity-error]');
+	const status = form?.querySelector<HTMLElement>('[data-status]');
+	const favorite = form?.querySelector<HTMLButtonElement>('.product-detail__favorite');
+
+	if (form && input && error && status && favorite) {
+		const min = Number(input.min);
+		const max = Number(input.max);
+
+		/** 1〜10 の整数なら true。違えばエラー文を出す */
+		const validate = (): boolean => {
+			const value = input.value.trim();
+			const n = Number(value);
+			const ok = /^\d+$/.test(value) && n >= min && n <= max;
+			error.textContent = ok ? '' : `数量は ${min}〜${max} の整数で入力してください`;
+			if (ok) input.removeAttribute('aria-invalid');
+			else input.setAttribute('aria-invalid', 'true');
+			return ok;
+		};
+
+		/** 同じ文でも読み上げ直すよう、いったん空にしてから入れる */
+		const announce = (message: string) => {
+			status.textContent = '';
+			window.setTimeout(() => (status.textContent = message), 100);
+		};
+
+		// 入力を確定したとき（フォーカスを外す・Enter）に確かめる。エラーが出ている間は、打つたびに確かめ直す
+		input.addEventListener('change', validate);
+		input.addEventListener('input', () => {
+			if (input.getAttribute('aria-invalid') === 'true') validate();
+		});
+
+		form.addEventListener('submit', (event) => {
+			event.preventDefault();
+			if (!validate()) {
+				status.textContent = '';
+				input.focus();
+				return;
+			}
+			announce('準備中です');
+		});
+
+		favorite.addEventListener('click', () => announce('準備中です'));
+	}
+</script>
