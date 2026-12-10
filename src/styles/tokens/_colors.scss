@@ -18,5 +18,5 @@ $color-focus-ring: #333333; // キーボード操作時のフォーカス枠
 $color-disabled-bg: #E0E0E0; // 無効なボタン・入力欄の背景
 $color-disabled-text: #828282; // 無効なボタン・入力欄の文字
 $color-input-border: #828282; // 入力欄の枠
-$color-placeholder: #4F4F4F; // 入力欄のプレースホルダー
+$color-placeholder: #737373; // 入力欄のプレースホルダー（入力済みの文字 #333333 と見分けられ、白背景で 4.5 以上）
 $color-error: #C62828; // エラーの枠と文章（暫定）
