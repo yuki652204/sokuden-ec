@@ -15,7 +15,7 @@
     "lint": "stylelint \"src/**/*.scss\"",
     "test:unit": "node --test \"tests/unit/**/*.test.ts\"",
     "test:worker": "vitest run",
-    "types:worker": "wrangler types worker/worker-configuration.d.ts --strict-vars=false"
+    "types:worker": "wrangler types worker/worker-configuration.d.ts --strict-vars=false --env-file .dev.vars.example"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-jp": "^5.3.2",
@@ -33,6 +33,6 @@
     "stylelint": "^18.2.0",
     "typescript": "^6.0.3",
     "vitest": "4.1.12",
-    "wrangler": "4.172.1"
+    "wrangler": "4.173.1"
   }
 }

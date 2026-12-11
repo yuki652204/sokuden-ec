@@ -9,6 +9,16 @@ Node は `.nvmrc`（`source ~/.nvm/nvm.sh && nvm use`）。
 - コミットの前に `git config user.email` が noreply のアドレスか確かめる
 - Cloudflare の設定・ドメインには触らない。本番へのデプロイ（`--dry-run` なしの `wrangler deploy`）はしない
 
+## 運用（手順は `docs/operations.md`）
+
+- プレビューの注文には、架空の個人情報だけを使う（例：山田 太郎、〒100-0001、東京都千代田区千代田1、090-0000-0000）
+- プレビューは Worker Previews（`wrangler.jsonc` の `previews` ブロック）で分ける。`wrangler versions upload` と `env.preview` は使わない
+- D1 の表を変えるのは `migrations/` のファイルだけ。本番の D1 に手で書き込むコマンドを実行しない
+- `wrangler.preview-migrations.jsonc` はマイグレーション専用。これを使ってデプロイしない
+- ログに氏名・住所・電話番号・リクエストの本文を出さない（出してよいのは注文 ID とエラーの種類だけ）
+- 秘密の値は、どの文書にもコードにも書かない（名前だけ書く）
+- あとで対応することは `docs/backlog.md` に書く
+
 ## SCSS
 
 - クラス名は BEM（`block__element--modifier`）。1 つの部品 ＝ `.astro` 1 つ ＋ SCSS 1 つ ＋ block 1 つ
