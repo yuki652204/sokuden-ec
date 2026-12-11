@@ -1,0 +1,15 @@
+---
+import '../styles/components/_checkout-complete.scss';
+import Button from './Button.astro';
+
+/*
+	Stripe の支払い画面から戻るページ（/checkout/complete/?session_id=...）。カンプはなく、仮の画面。
+	支払いの結果（webhook で受け取る）はまだ見ていないので、確認中とだけ出す。注文の状態は変えない。
+*/
+---
+
+<div class="checkout-complete">
+	<h1 class="checkout-complete__title">お支払いの確認</h1>
+	<p class="checkout-complete__message">お支払いの結果を確認しています。</p>
+	<Button href="/" variant="outline" size="lg" class="checkout-complete__home">トップページへ</Button>
+</div>

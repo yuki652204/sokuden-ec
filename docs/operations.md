@@ -56,13 +56,14 @@ ID は秘密ではない（アカウントの権限がないと使えない）�
 | 名前 | 使い道 |
 | --- | --- |
 | `ORDER_COOKIE_SECRET` | 注文の Cookie（`__Host-order`）の署名（HMAC-SHA256） |
+| `STRIPE_SECRET_KEY` | Stripe の API の鍵（Checkout のセッションを作る）。プレビューにはテスト用の鍵、本番には本番の鍵を入れる |
 
 ### 置き場所
 
 | 対象 | 置き場所 | 入れ方 |
 | --- | --- | --- |
-| 本番 | Worker の secret | `npx wrangler secret put ORDER_COOKIE_SECRET` |
-| プレビュー | Preview base config の secret | `npx wrangler preview base-config secret put ORDER_COOKIE_SECRET` |
+| 本番 | Worker の secret | `npx wrangler secret put ORDER_COOKIE_SECRET`<br>`npx wrangler secret put STRIPE_SECRET_KEY` |
+| プレビュー | Preview base config の secret | `npx wrangler preview base-config secret put ORDER_COOKIE_SECRET`<br>`npx wrangler preview base-config secret put STRIPE_SECRET_KEY` |
 | ローカル | `.dev.vars`（git に入れない） | `cp .dev.vars.example .dev.vars` して値を入れる |
 
 - どのコマンドも、値はコマンドを動かしたあとに聞かれる。コマンドの引数や履歴に値を残さない
@@ -70,15 +71,19 @@ ID は秘密ではない（アカウントの権限がないと使えない）�
 
 ### 値の作り方
 
+`ORDER_COOKIE_SECRET`：
+
 ```sh
 openssl rand -base64 32
 ```
 
 本番・プレビュー・ローカルで別の値にする。
 
+`STRIPE_SECRET_KEY`：Stripe のダッシュボードで作った鍵を入れる（プレビューはテストモードの鍵）。テストの `npm run test:worker` は Stripe につながず、本物の鍵も使わない（`vitest.config.ts` のダミーの値）
+
 ### 入れ替えるときの影響
 
-値を入れ替えると、それまでに発行した Cookie はすべて署名が合わなくなる。注文の直後に確認ページを開いている人は「ご注文が見つかりませんでした」になる（注文そのものは D1 に残る）。入れ替えはアクセスの少ないときに行う。
+`ORDER_COOKIE_SECRET`：値を入れ替えると、それまでに発行した Cookie はすべて署名が合わなくなる。注文の直後に確認ページを開いている人は「ご注文が見つかりませんでした」になる（注文そのものは D1 に残る）。入れ替えはアクセスの少ないときに行う。
 
 ## 公開の範囲（Cloudflare Access）
 

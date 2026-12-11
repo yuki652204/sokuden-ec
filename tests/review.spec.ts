@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { expectTargetSize, runAxe } from './helpers/a11y';
-import { ORDER_ID, mockGetOrder, sampleOrder } from './helpers/orders';
+import { ORDER_ID, STRIPE_CHECKOUT_URL, mockCheckout, mockGetOrder, sampleOrder } from './helpers/orders';
 
 const REVIEW = `/checkout/review/?id=${ORDER_ID}`;
 
@@ -41,12 +41,72 @@ test.describe('ご注文内容の確認', () => {
 		await expect(page.locator('[data-review-tax]')).toHaveText('（うち消費税 ¥981）');
 	});
 
-	test('「お支払いへ（準備中）」は押せない。準備中であることは名前で読み上げられる', async ({ page }) => {
+	test('「お支払いへ」：POST /api/orders/:id/checkout を本文なしで呼び（金額・数量は送らない）、返ってきた Stripe の URL へ移る。呼んでいる間は押せず aria-busy', async ({ page }) => {
 		await mockGetOrder(page, { status: 200, body: sampleOrder() });
+		const requests = await mockCheckout(page, { status: 200, body: { url: STRIPE_CHECKOUT_URL }, delayMs: 400 });
+		// Stripe には実際に移らない（移ろうとした URL だけを記録する）
+		await page.route('https://checkout.stripe.com/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<title>stripe</title>' }));
 		await page.goto(REVIEW);
-		const pay = page.getByRole('button', { name: 'お支払いへ（準備中）' });
-		await expect(pay).toBeVisible();
+		const pay = page.getByRole('button', { name: 'お支払いへ', exact: true });
+		await expect(pay).toBeEnabled();
+		await pay.click();
 		await expect(pay).toBeDisabled();
+		await expect(pay).toHaveAttribute('aria-busy', 'true');
+		await page.waitForURL(STRIPE_CHECKOUT_URL);
+		expect(requests).toHaveLength(1);
+		expect(new URL(requests[0].url()).pathname).toBe(`/api/orders/${ORDER_ID}/checkout`);
+		expect(requests[0].method()).toBe('POST');
+		expect(requests[0].postData()).toBeNull();
+	});
+
+	test('「お支払いへ」はキーボード（Tab で移り、Enter・Space で押す）で使え、フォーカスの輪が出る', async ({ page }) => {
+		await mockGetOrder(page, { status: 200, body: sampleOrder() });
+		const requests = await mockCheckout(page, { status: 502, body: { error: 'payment_unavailable' } });
+		await page.goto(REVIEW);
+		const pay = page.getByRole('button', { name: 'お支払いへ', exact: true });
+		await expect(pay).toBeVisible();
+		for (let i = 0; i < 40 && !(await pay.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press('Tab');
+		await expect(pay).toBeFocused();
+		const outline = await pay.evaluate((el) => getComputedStyle(el).outlineStyle);
+		expect(outline).not.toBe('none');
+		await page.keyboard.press('Enter');
+		await expect(page.getByRole('alert')).toHaveText('お支払いの画面を開けませんでした。時間をおいてもう一度お試しください');
+		await expect(pay).toBeEnabled();
+		await pay.focus();
+		await page.keyboard.press('Space');
+		await expect.poll(() => requests.length).toBe(2);
+	});
+
+	for (const [label, reply] of [
+		['502（Stripe のエラー）', { status: 502, body: { error: 'payment_unavailable', message: 'x' } }],
+		['409（支払い待ちでない）', { status: 409, body: { error: 'not_pending_payment' } }],
+		['200 でも Stripe 以外の URL', { status: 200, body: { url: 'https://evil.example/pay' } }],
+	] as const) {
+		test(`「お支払いへ」が失敗（${label}）：ボタンの近くに role="alert" で知らせ、ボタンを戻す`, async ({ page }) => {
+			await mockGetOrder(page, { status: 200, body: sampleOrder() });
+			await mockCheckout(page, reply);
+			await page.goto(REVIEW);
+			const pay = page.getByRole('button', { name: 'お支払いへ', exact: true });
+			await expect(page.getByRole('alert')).toHaveText('');
+			await pay.click();
+			const alert = page.getByRole('alert');
+			await expect(alert).toHaveText('お支払いの画面を開けませんでした。時間をおいてもう一度お試しください');
+			await expect(pay).toBeEnabled();
+			await expect(pay).not.toHaveAttribute('aria-busy', /.*/);
+			expect(page.url()).toContain('/checkout/review/');
+			// 文はボタンのすぐ後ろ
+			expect(await pay.evaluate((el) => el.nextElementSibling?.getAttribute('role'))).toBe('alert');
+		});
+	}
+
+	test('通信できないとき（fetch の失敗）も role="alert" で知らせ、ボタンを戻す', async ({ page }) => {
+		await mockGetOrder(page, { status: 200, body: sampleOrder() });
+		await page.route('**/api/orders/*/checkout', (route) => route.abort('failed'));
+		await page.goto(REVIEW);
+		const pay = page.getByRole('button', { name: 'お支払いへ', exact: true });
+		await pay.click();
+		await expect(page.getByRole('alert')).toHaveText('お支払いの画面を開けませんでした。時間をおいてもう一度お試しください');
+		await expect(pay).toBeEnabled();
 	});
 
 	test('404 のとき（Cookie がない・別の注文など）：「ご注文が見つかりませんでした」とカートへのリンク', async ({ page }) => {
@@ -104,7 +164,14 @@ test.describe('ご注文内容の確認', () => {
 			await expect(page.locator('[data-review-content]')).toBeVisible();
 			let violations = await runAxe(page);
 			expect(violations, violations.join('\n')).toEqual([]);
-			await expectTargetSize(page.getByRole('button', { name: 'お支払いへ（準備中）' }), 44);
+			await expectTargetSize(page.getByRole('button', { name: 'お支払いへ', exact: true }), 44);
+
+			// エラーを出した状態も検査する（文字の色のコントラスト 4.5 以上を含む）
+			await mockCheckout(page, { status: 502, body: { error: 'payment_unavailable' } });
+			await page.getByRole('button', { name: 'お支払いへ', exact: true }).click();
+			await expect(page.getByRole('alert')).not.toHaveText('');
+			violations = await runAxe(page);
+			expect(violations, violations.join('\n')).toEqual([]);
 
 			await page.unroute('**/api/orders/*');
 			await mockGetOrder(page, { status: 404, body: { error: 'not_found' } });

@@ -6,8 +6,8 @@ export const CHECKOUT_PATHS = {
 	shipping: '/checkout/shipping',
 	/** 注文内容の確認（サーバーに保存した注文を表示する） */
 	review: '/checkout/review/',
-	/** お支払いのページ（Stripe をつなぐまで公開しない） */
-	payment: null as string | null,
+	/** Stripe の支払い画面から戻るページ（success_url。worker/checkout.ts の戻り先と同じ） */
+	complete: '/checkout/complete/',
 } as const;
 
 /** 確認ページの URL（?id=<注文ID>） */

@@ -7,7 +7,7 @@ import rawProducts from '../src/data/products.json';
 import { createOrderCatalog } from '../src/lib/order-catalog';
 import { parseOrderRequest, type ParsedOrder } from '../src/lib/order-request';
 import { ORDER_COOKIE_NAME, createOrderCookieValue, orderSetCookie, readCookie, verifyOrderCookieValue } from '../src/lib/order-cookie';
-import { json, notFound, readBodyLimited, sha256Hex } from './http';
+import { clientIp, isSameOrigin, json, notFound, readBodyLimited, sha256Hex } from './http';
 
 /** 本文の上限（16KB） */
 export const ORDER_BODY_MAX_BYTES = 16 * 1024;
@@ -56,14 +56,11 @@ const replay = (env: Env, existing: ExistingOrder, requestHash: string): Promise
 	existing.request_hash === requestHash ? orderCreated(env, existing.id, 200) : json({ error: 'idempotency_key_reused' }, 422);
 
 export const createOrder = async (request: Request, env: Env): Promise<Response> => {
-	const url = new URL(request.url);
-
 	// 1. 同じサイトからだけ受け付ける
-	if (request.headers.get('Origin') !== url.origin) return json({ error: 'forbidden' }, 403);
+	if (!isSameOrigin(request)) return json({ error: 'forbidden' }, 403);
 
 	// 2. 回数制限は CF-Connecting-IP で数える（X-Forwarded-For は見ない）。ないとき（ローカル）は "local"
-	const ip = request.headers.get('CF-Connecting-IP') ?? 'local';
-	const { success } = await env.ORDER_LIMITER.limit({ key: ip });
+	const { success } = await env.ORDER_LIMITER.limit({ key: clientIp(request) });
 	if (!success) return json({ error: 'rate_limited' }, 429, { 'Retry-After': '60' });
 
 	// 3. 本文は JSON だけ、16KB まで

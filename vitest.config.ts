@@ -11,7 +11,12 @@ export default defineConfig(async () => {
 				wrangler: { configPath: './wrangler.jsonc' },
 				miniflare: {
 					// テストだけの値（本物の秘密の値は使わない）
-					bindings: { TEST_MIGRATIONS: migrations, ORDER_COOKIE_SECRET: 'test-order-cookie-secret' },
+					bindings: {
+						TEST_MIGRATIONS: migrations,
+						ORDER_COOKIE_SECRET: 'test-order-cookie-secret',
+						// Stripe には実際につながない（テストは fetch を差し替える）。本物の鍵ではない
+						STRIPE_SECRET_KEY: 'sk_test_vitest_dummy',
+					},
 				},
 			}),
 		],

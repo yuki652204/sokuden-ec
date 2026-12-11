@@ -88,8 +88,10 @@ import { CHECKOUT_PATHS } from '../lib/checkout';
 			<p class="order-review__note" data-review-shipping-deleted hidden>お届け先は、ご注文から 7 日を過ぎたため削除しました</p>
 		</section>
 
-		<!-- お支払いはまだ作っていないため、押せないボタン。名前に「準備中」を入れ、読み上げでも分かるようにする -->
-		<Button type="button" size="form" block disabled class="order-review__payment">お支払いへ（準備中）</Button>
+		<!-- 押すと POST /api/orders/:id/checkout を呼び、返ってきた Stripe の支払い画面へ移る -->
+		<Button type="button" size="form" block class="order-review__payment">お支払いへ</Button>
+		<!-- 失敗したときの文。role="alert" は中身が変わると読み上げられるので、要素は最初から置いておく -->
+		<p class="order-review__error" role="alert" data-review-payment-error></p>
 	</div>
 </div>
 
@@ -167,5 +169,44 @@ import { CHECKOUT_PATHS } from '../lib/checkout';
 		}
 	};
 
-	if (root) void load();
+	/** お支払いへ：サーバーが D1 の注文から Stripe のセッションを作り、その URL を返す（金額はブラウザから送らない） */
+	const PAYMENT_ERROR = 'お支払いの画面を開けませんでした。時間をおいてもう一度お試しください';
+	const startPayment = async (button: HTMLButtonElement) => {
+		const id = new URLSearchParams(window.location.search).get('id');
+		const error = q<HTMLElement>('[data-review-payment-error]');
+		if (!id || button.disabled) return;
+		button.disabled = true;
+		button.setAttribute('aria-busy', 'true');
+		if (error) error.textContent = '';
+		try {
+			const response = await fetch(`/api/orders/${encodeURIComponent(id)}/checkout`, { method: 'POST', headers: { Accept: 'application/json' } });
+			const body: unknown = await response.json().catch(() => null);
+			const url = typeof body === 'object' && body !== null ? (body as { url?: unknown }).url : undefined;
+			// 移る先は Stripe の支払い画面だけ
+			if (response.ok && typeof url === 'string' && url.startsWith('https://checkout.stripe.com/')) {
+				window.location.assign(url);
+				return;
+			}
+			throw new Error('checkout_failed');
+		} catch {
+			if (error) error.textContent = PAYMENT_ERROR;
+			button.disabled = false;
+			button.removeAttribute('aria-busy');
+		}
+	};
+
+	// 戻るボタンでこのページに戻ったとき（bfcache）、押したままの状態を戻す
+	window.addEventListener('pageshow', () => {
+		const button = q<HTMLButtonElement>('.order-review__payment');
+		if (button) {
+			button.disabled = false;
+			button.removeAttribute('aria-busy');
+		}
+	});
+
+	if (root) {
+		const button = q<HTMLButtonElement>('.order-review__payment');
+		button?.addEventListener('click', () => void startPayment(button));
+		void load();
+	}
 </script>

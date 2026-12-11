@@ -5,16 +5,19 @@
  * - GET・HEAD /api/health
  * - POST /api/orders（注文を D1 に保存し、署名つきの Cookie を付ける）
  * - GET・HEAD /api/orders/:id（Cookie の注文だけを返す）
+ * - POST /api/orders/:id/checkout（Stripe Checkout のセッションを作り、支払い画面の URL を返す）
  * - scheduled（1 時間ごと）：作成から 7 日を過ぎた注文の個人情報を消す
  *
  * console.log に出すのは注文ID とエラーの種類だけ（リクエストの本文・ヘッダー・個人情報は出さない）。
  * 型（Env）は npx wrangler types で作る worker-configuration.d.ts。
  */
 import { errorKind, json, methodNotAllowed, notFound } from './http';
+import { createCheckout } from './checkout';
 import { createOrder, getOrder } from './orders';
 import { deleteExpiredPii } from './retention';
 
 const ORDER_PATH = /^\/api\/orders\/([^/]+)$/;
+const CHECKOUT_PATH = /^\/api\/orders\/([^/]+)\/checkout$/;
 
 const route = async (request: Request, env: Env): Promise<Response> => {
 	const { pathname } = new URL(request.url);
@@ -28,6 +31,12 @@ const route = async (request: Request, env: Env): Promise<Response> => {
 	if (pathname === '/api/orders') {
 		if (method !== 'POST') return methodNotAllowed('POST');
 		return createOrder(request, env);
+	}
+
+	const checkout = CHECKOUT_PATH.exec(pathname);
+	if (checkout) {
+		if (method !== 'POST') return methodNotAllowed('POST');
+		return createCheckout(request, env, checkout[1]);
 	}
 
 	const match = ORDER_PATH.exec(pathname);

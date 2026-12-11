@@ -45,5 +45,11 @@ export const sha256Hex = async (bytes: Uint8Array): Promise<string> => {
 	return [...new Uint8Array(digest)].map((b) => b.toString(16).padStart(2, '0')).join('');
 };
 
+/** 同じサイトからの要求か（Origin がこの URL の origin と同じ） */
+export const isSameOrigin = (request: Request): boolean => request.headers.get('Origin') === new URL(request.url).origin;
+
+/** 回数制限に使う IP。CF-Connecting-IP だけを見る（X-Forwarded-For は見ない）。ないとき（ローカル）は "local" */
+export const clientIp = (request: Request): string => request.headers.get('CF-Connecting-IP') ?? 'local';
+
 /** ログに出してよいのはエラーの種類（名前）だけ。メッセージには入力の値が入ることがあるため出さない */
 export const errorKind = (error: unknown): string => (error instanceof Error ? error.name : typeof error);

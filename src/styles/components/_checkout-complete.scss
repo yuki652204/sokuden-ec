@@ -1,0 +1,38 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+// お支払いの確認（/checkout/complete/）。カンプなしの仮の画面。ご注文内容の確認と同じ幅・文字・色のトークンで組む
+.checkout-complete {
+	max-width: $checkout-content-max-width-sp + $gutter-home-sp * 2;
+	margin: 0 auto;
+	padding: $checkout-form-title-top-sp $gutter-home-sp $cart-bottom-sp;
+	color: $color-text;
+
+	@include lg {
+		padding-top: $checkout-form-title-top-lg;
+		padding-bottom: $cart-bottom-pc;
+	}
+
+	&__title {
+		margin: 0;
+		color: $color-text-strong;
+		font-size: $font-size-checkout-title-sp;
+		font-weight: $font-weight-bold;
+		line-height: $line-height-none;
+
+		@include lg {
+			font-size: $font-size-checkout-title-pc;
+		}
+	}
+
+	&__message {
+		margin: $cart-empty-button-top 0 0;
+		font-size: $font-size-cart-summary;
+		line-height: $line-height-body;
+	}
+
+	&__home {
+		width: 100%;
+		margin-top: $cart-empty-button-top;
+	}
+}
