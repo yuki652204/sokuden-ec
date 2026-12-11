@@ -61,6 +61,7 @@ const productJson = productDisplayJson();
 <script>
 	import { getCartStore } from '../lib/cart-browser';
 	import { formatPriceYen } from '../lib/format';
+	import { FREE_SHIPPING_LABEL } from '../lib/pricing';
 	import { bindQuantityField, type QuantityFieldControl } from '../lib/quantity-field';
 
 	type ProductInfo = { id: string; model: string; name: string; path: string; image: { src: string; width: number; height: number } };
@@ -181,7 +182,8 @@ const productJson = productDisplayJson();
 				if (document.activeElement !== input && input.getAttribute('aria-invalid') !== 'true') input.value = String(line.quantity);
 			}
 			subtotal.textContent = formatPriceYen(sub);
-			shipping.textContent = formatPriceYen(fee);
+			// 送料が 0 円（商品の合計が 10,000 円以上）のときは「無料」
+			shipping.textContent = fee === 0 ? FREE_SHIPPING_LABEL : formatPriceYen(fee);
 			tax.textContent = formatPriceYen(included);
 			total.textContent = formatPriceYen(sum);
 		};

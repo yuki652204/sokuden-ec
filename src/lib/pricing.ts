@@ -48,5 +48,8 @@ export const priceOrder = (lines: readonly PricingLine[]): OrderAmounts => {
 /** 確認ページの金額の書き方：3 桁ごとにカンマ、末尾に「円」（例：10,799円） */
 export const formatYen = (yen: number): string => `${yen.toLocaleString('ja-JP')}円`;
 
+/** 送料が 0 円のときの表示（カート・確認ページで共通） */
+export const FREE_SHIPPING_LABEL = '無料';
+
 /** 送料の表示：0 円のときは「無料」 */
-export const formatShippingFee = (yen: number): string => (yen === 0 ? '無料' : formatYen(yen));
+export const formatShippingFee = (yen: number): string => (yen === 0 ? FREE_SHIPPING_LABEL : formatYen(yen));

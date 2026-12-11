@@ -90,6 +90,25 @@ test.describe('カート', () => {
 		await expect(page.locator('.cart-item')).toHaveCount(1);
 	});
 
+	test('送料：商品の合計が 10,000 円未満は ¥800、10,000 円以上は「無料」（合計に足さない）。dl の行は「送料:無料」', async ({ page }) => {
+		// 2,980 × 3 = 8,940 → 送料 ¥800
+		await seed(page, '[{"id":"01","quantity":3}]');
+		await page.reload();
+		const shipping = page.locator('[data-cart-shipping]');
+		await expect(shipping).toHaveText('¥800');
+		// 2,980 × 4 = 11,920 → 送料「無料」、合計 11,920、消費税 11,920 × 10 ÷ 110 = 1,083.6… → 1,083
+		await page.getByLabel('SD466 の数量').fill('4');
+		await expect(shipping).toHaveText('無料');
+		const rows = await page.locator('.cart-summary dl > div').evaluateAll((divs) =>
+			divs.map((d) => `${d.querySelector('dt')!.textContent}:${d.querySelector('dd')!.textContent}`),
+		);
+		expect(rows).toEqual(['小計（税込）:¥11,920', '送料:無料', '合計:¥11,920', 'うち消費税:¥1,083']);
+		// 読み込み直しても同じ
+		await page.reload();
+		await expect(shipping).toHaveText('無料');
+		// ちょうど 10,000 円は今の商品（すべて 2,980 円）では作れないため、境目（9,999／10,000）は tests/unit/pricing.test.ts で確かめる
+	});
+
 	test('数量：範囲外は文字のエラーで、金額は変えない', async ({ page }) => {
 		await seed(page, '[{"id":"01","quantity":2}]');
 		await page.reload();
