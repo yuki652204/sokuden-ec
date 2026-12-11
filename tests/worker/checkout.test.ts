@@ -256,19 +256,16 @@ describe('POST /api/orders/:id/checkout', () => {
 		expect((await orderRow(a.orderId))?.sid).toBeNull();
 	});
 
-	it('pending_payment でない注文：409（Stripe を呼ばない）', async () => {
-		const { orderId, cookie } = await createOrder();
-		// 今の表は status に pending_payment しか入れられない（CHECK）。テストのときだけ検査を外して入れる
-		await env.DB.batch([
-			env.DB.prepare('PRAGMA ignore_check_constraints = ON'),
-			env.DB.prepare("UPDATE orders SET status = 'paid' WHERE id = ?1").bind(orderId),
-			env.DB.prepare('PRAGMA ignore_check_constraints = OFF'),
-		]);
-		const calls = mockStripe(() => ({ status: 200, body: session('cs_x') }));
-		const response = await checkout(orderId, { cookie });
-		expect(response.status).toBe(409);
-		expect(calls).toHaveLength(0);
-	});
+	for (const status of ['paid', 'expired', 'refunded']) {
+		it(`pending_payment でない注文（${status}）：409（Stripe を呼ばない）`, async () => {
+			const { orderId, cookie } = await createOrder();
+			await env.DB.prepare('UPDATE orders SET status = ?2 WHERE id = ?1').bind(orderId, status).run();
+			const calls = mockStripe(() => ({ status: 200, body: session('cs_x') }));
+			const response = await checkout(orderId, { cookie });
+			expect(response.status).toBe(409);
+			expect(calls).toHaveLength(0);
+		});
+	}
 
 	it('Stripe 側で支払いが済んでいるセッション：409（新しく作らない）', async () => {
 		const { orderId, cookie } = await createOrder();
