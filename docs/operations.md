@@ -51,6 +51,39 @@ ID は秘密ではない（アカウントの権限がないと使えない）�
 - 本番の D1 に手で書き込むコマンド（`wrangler d1 execute sokuden-ec --remote` の INSERT・UPDATE・DELETE など）は実行しない
 - ローカル（`wrangler dev`）の D1 は `npx wrangler d1 migrations apply DB --local` で作る（`.wrangler/` に置かれ、commit しない）
 
+### 表を作り直すマイグレーションの前後（戻す道）
+
+表を作り直すマイグレーション（例：`0003_orders_status_values.sql`）は、本人が次の順で行う。
+
+1. **マージの前に**、本番の D1 の今の時点（bookmark）を記録する
+
+   ```sh
+   npx wrangler d1 time-travel info DB
+   ```
+
+   出てきた bookmark を控える（秘密ではないが、PR のコメントなどに残しておく）。
+
+2. マージの前と後に、件数を数える（読み取りだけ。前と後で同じになるはず）
+
+   ```sh
+   # 本番
+   npx wrangler d1 execute DB --remote --command "SELECT (SELECT COUNT(*) FROM orders) AS orders, (SELECT COUNT(*) FROM order_items) AS order_items, (SELECT COUNT(*) FROM order_shipping) AS order_shipping"
+   # プレビュー
+   npx wrangler d1 execute sokuden-ec-preview --remote --command "SELECT (SELECT COUNT(*) FROM orders) AS orders, (SELECT COUNT(*) FROM order_items) AS order_items, (SELECT COUNT(*) FROM order_shipping) AS order_shipping"
+   ```
+
+   - プレビューの D1 には、**PR のブランチを push してプレビューがビルドされたとき**にマイグレーションが当たる（マージのときではない）。プレビューの「前」の件数は、push の前に数える
+   - 本番の D1 には、main にマージして本番がビルドされたときに当たる
+
+3. うまくいかなかったとき（件数が減った・注文が開けないなど）は、記録した時点に戻す
+
+   ```sh
+   npx wrangler d1 time-travel restore DB --bookmark=<記録した値>
+   ```
+
+   - **戻すと、その時点より後の注文（新しい注文・支払いの記録・個人情報の削除）もすべて消える**。戻す前に、その間に注文がないかを確かめる
+   - 戻したあとは、`d1_migrations` の記録も前の状態に戻る。同じマイグレーションが次の本番のビルドでまた当たるので、先にマイグレーションを直すか、main から外す
+
 ## 秘密の値
 
 | 名前 | 使い道 |
