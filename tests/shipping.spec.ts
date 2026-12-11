@@ -136,6 +136,76 @@ test.describe('配送先', () => {
 		await expect(postal).toHaveAccessibleDescription('');
 	});
 
+	test('全部空のまま送信：6 つともエラー、フォーカスは氏名。6 欄の読み上げの文言。直したらエラーの文と aria-invalid が消える', async ({ page }) => {
+		await openWithCart(page);
+		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
+		await expect(page.getByLabel('氏名')).toBeFocused();
+		// 読み上げ：ラベル（名前）と、エラー文（電話番号は説明の文も）
+		const expected = [
+			['氏名', '氏名を入力してください'],
+			['郵便番号', '郵便番号を入力してください'],
+			['都道府県', '都道府県を選んでください'],
+			['市区町村', '市区町村を入力してください'],
+			['番地/建物名', '番地/建物名を入力してください'],
+			['電話番号', '電話番号を入力してください 配達時の連絡に使います'],
+		] as const;
+		await expect(page.locator('.shipping-form__error:visible')).toHaveCount(6);
+		for (const [label, description] of expected) {
+			const control = page.getByLabel(label, { exact: true });
+			await expect(control, label).toHaveAttribute('aria-invalid', 'true');
+			await expect(control, label).toHaveAccessibleName(label);
+			await expect(control, label).toHaveAccessibleDescription(description);
+		}
+		await expect(page.locator('.shipping-form__status')).toHaveText('');
+		// 1 欄ずつ直す：その欄のエラーだけが消え、ほかは残る
+		await fillValid(page);
+		for (const [label] of expected) {
+			const control = page.getByLabel(label, { exact: true });
+			await expect(control, label).not.toHaveAttribute('aria-invalid');
+			await expect(control, label).toHaveAccessibleDescription(label === '電話番号' ? '配達時の連絡に使います' : '');
+		}
+		await expect(page.locator('.shipping-form__error:visible')).toHaveCount(0);
+	});
+
+	test('文字数の上限＋1 は、送信したときに上限の文で知らせる（maxlength で切らない）', async ({ page }) => {
+		await openWithCart(page);
+		await fillValid(page);
+		const name = page.getByLabel('氏名');
+		await name.fill('あ'.repeat(41));
+		await expect(name).toHaveValue('あ'.repeat(41));
+		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
+		await expect(name).toBeFocused();
+		await expect(name).toHaveAccessibleDescription('氏名は 40 文字以内で入力してください');
+		await name.fill('あ'.repeat(40));
+		await expect(name).not.toHaveAttribute('aria-invalid');
+	});
+
+	test('氏名の <script>alert(1)</script> は文字のまま保存し、戻したときも実行されない', async ({ page }) => {
+		const dialogs: string[] = [];
+		page.on('dialog', async (d) => {
+			dialogs.push(d.message());
+			await d.dismiss();
+		});
+		const name = '<script>alert(1)</script>';
+		const address = '<img src=x onerror=alert(2)>';
+		await openWithCart(page);
+		await fillValid(page);
+		await page.getByLabel('氏名').fill(name);
+		await page.getByLabel('番地/建物名').fill(address);
+		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
+		await expect(page.locator('.shipping-form__status')).toHaveText('お支払いのページは準備中です');
+		const stored = await page.evaluate(() => JSON.parse(sessionStorage.getItem('sokuden-shipping') ?? '{}'));
+		expect(stored.name).toBe(name);
+		expect(stored.address).toBe(address);
+		// 戻ってきたとき：欄の値として文字のまま戻り、要素にはならない
+		await page.reload();
+		await expect(page.getByLabel('氏名')).toHaveValue(name);
+		await expect(page.getByLabel('番地/建物名')).toHaveValue(address);
+		expect(await page.locator('main img[src="x"], main script:not([src]):not([type])').count()).toBe(0);
+		expect(await page.locator('main').innerHTML()).not.toContain('<script>alert');
+		expect(dialogs).toEqual([]);
+	});
+
 	test('電話番号：「090-1234-5678」「0312345678」「０９０１２３４５６７８」は通り、「12345」「090-1234-567」はエラー', async ({ page }) => {
 		await openWithCart(page);
 		await fillValid(page);

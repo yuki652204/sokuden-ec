@@ -26,8 +26,8 @@ export type ShippingAddress = Record<ShippingField, string>;
 export type ShippingErrors = Partial<Record<ShippingField, string>>;
 export type ShippingResult = { ok: true; value: ShippingAddress } | { ok: false; errors: ShippingErrors };
 
-/** 文字数の上限 */
-export const SHIPPING_MAX_LENGTH = { name: 50, city: 50, address: 100 } as const;
+/** 文字数の上限（前後の空白を削ったあとの文字数。サロゲートペアの漢字も 1 文字） */
+export const SHIPPING_MAX_LENGTH = { name: 40, city: 40, address: 100 } as const;
 
 /** 画面に出す名前（エラー文にも使う） */
 export const SHIPPING_LABELS: Record<ShippingField, string> = {
@@ -120,19 +120,52 @@ function trimSpaces(v: string): string {
 	return v.replace(/^[\s　]+|[\s　]+$/g, '');
 }
 
-/** 保存した入力を読む。形の違うものは捨てる（文字の項目だけを返す） */
-export const parseShipping = (stored: string | null): Partial<ShippingAddress> => {
-	if (!stored) return {};
+/**
+ * 保存した入力を読む。保存するのは検査を通った形だけなので、読むときも検査を通ったものだけを返す。
+ * 壊れた JSON・古い形・項目の足りないもの・上限を超えたものは null（画面は空の欄で始まる）
+ */
+export const parseShipping = (stored: string | null): ShippingAddress | null => {
+	if (!stored) return null;
+	let raw: unknown;
 	try {
-		const raw: unknown = JSON.parse(stored);
-		if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-		const out: Partial<ShippingAddress> = {};
-		for (const field of SHIPPING_FIELDS) {
-			const v = (raw as Record<string, unknown>)[field];
-			if (typeof v === 'string') out[field] = v;
-		}
-		return out;
+		raw = JSON.parse(stored);
 	} catch {
-		return {};
+		return null;
 	}
+	if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+	const result = validateShipping(raw as Record<string, unknown>);
+	return result.ok ? result.value : null;
+};
+
+/** sessionStorage と同じ形（テストでは偽物を渡す） */
+export type ShippingStorage = Pick<Storage, 'getItem' | 'setItem'>;
+
+/** 保存した入力を読む。storage が使えない・読むと例外のときも null で返す（止めない） */
+export const loadShipping = (storage: ShippingStorage | null): ShippingAddress | null => {
+	try {
+		return parseShipping(storage?.getItem(SHIPPING_STORAGE_KEY) ?? null);
+	} catch {
+		return null;
+	}
+};
+
+export type ShippingSubmitResult = { ok: true; value: ShippingAddress; saved: boolean } | { ok: false; errors: ShippingErrors };
+
+/**
+ * 送信：検査して、通ったときだけそろえた形で保存する。エラーのときは storage に触らない。
+ * 書けないとき（容量・使えないブラウザ）も止めずに saved: false で返す
+ */
+export const submitShipping = (input: Partial<Record<ShippingField, unknown>>, storage: ShippingStorage | null): ShippingSubmitResult => {
+	const result = validateShipping(input);
+	if (!result.ok) return result;
+	let saved = false;
+	try {
+		if (storage) {
+			storage.setItem(SHIPPING_STORAGE_KEY, JSON.stringify(result.value));
+			saved = true;
+		}
+	} catch {
+		saved = false;
+	}
+	return { ok: true, value: result.value, saved };
 };

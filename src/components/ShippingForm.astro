@@ -1,7 +1,7 @@
 ---
 import '../styles/components/_shipping-form.scss';
 import Button from './Button.astro';
-import { PREFECTURES, SHIPPING_LABELS, SHIPPING_MAX_LENGTH, type ShippingField } from '../lib/shipping';
+import { PREFECTURES, SHIPPING_LABELS, type ShippingField } from '../lib/shipping';
 
 interface Props {
 	class?: string;
@@ -15,17 +15,18 @@ type FieldDef = {
 	type?: 'text' | 'tel';
 	inputmode?: 'numeric' | 'tel';
 	placeholder: string;
-	maxlength?: number;
 	hint?: string;
 };
 
-// 画面の上からの順（検査の順と同じ）
+// 画面の上からの順（検査の順と同じ）。
+// 文字数の上限（SHIPPING_MAX_LENGTH）は maxlength にしない：maxlength は前後の空白を削る前の数で、
+// 𠮷 などを 2 文字と数え、貼り付けた文字を黙って切るため。上限は送信したときのエラー文で知らせる
 const fields: FieldDef[] = [
-	{ field: 'name', autocomplete: 'name', placeholder: '例：速伝 太郎', maxlength: SHIPPING_MAX_LENGTH.name },
+	{ field: 'name', autocomplete: 'name', placeholder: '例：速伝 太郎' },
 	{ field: 'postalCode', autocomplete: 'postal-code', inputmode: 'numeric', placeholder: '例：123-4567' },
 	{ field: 'prefecture', autocomplete: 'address-level1', placeholder: '選んでください' },
-	{ field: 'city', autocomplete: 'address-level2', placeholder: '例：千代田区', maxlength: SHIPPING_MAX_LENGTH.city },
-	{ field: 'address', autocomplete: 'address-line1', placeholder: '例：1-2-3 速伝ビル 101', maxlength: SHIPPING_MAX_LENGTH.address },
+	{ field: 'city', autocomplete: 'address-level2', placeholder: '例：千代田区' },
+	{ field: 'address', autocomplete: 'address-line1', placeholder: '例：1-2-3 速伝ビル 101' },
 	{ field: 'tel', autocomplete: 'tel', type: 'tel', inputmode: 'tel', placeholder: '例：090-1234-5678', hint: '配達時の連絡に使います' },
 ];
 const inputId = (field: ShippingField) => `shipping-${field}`;
@@ -36,7 +37,7 @@ const inputId = (field: ShippingField) => `shipping-${field}`;
 	<h2 class="shipping-form__title" id="shipping-form-title">配送先</h2>
 	<p class="shipping-form__notice">架空の情報を入力してください（すべて必須）</p>
 	<form class="shipping-form__form" novalidate data-shipping-form>
-		{fields.map(({ field, autocomplete, type = 'text', inputmode, placeholder, maxlength, hint }) => {
+		{fields.map(({ field, autocomplete, type = 'text', inputmode, placeholder, hint }) => {
 			const id = inputId(field);
 			const hintId = hint ? `${id}-hint` : undefined;
 			return (
@@ -58,7 +59,6 @@ const inputId = (field: ShippingField) => `shipping-${field}`;
 							autocomplete={autocomplete}
 							inputmode={inputmode}
 							placeholder={placeholder}
-							maxlength={maxlength}
 							required
 							aria-describedby={hintId}
 						/>
@@ -75,7 +75,7 @@ const inputId = (field: ShippingField) => `shipping-${field}`;
 
 <script>
 	import { CHECKOUT_PATHS, PAYMENT_NOT_READY_MESSAGE } from '../lib/checkout';
-	import { SHIPPING_FIELDS, SHIPPING_STORAGE_KEY, parseShipping, validateShipping, type ShippingField } from '../lib/shipping';
+	import { SHIPPING_FIELDS, loadShipping, submitShipping, validateShipping, type ShippingField } from '../lib/shipping';
 
 	type Control = HTMLInputElement | HTMLSelectElement;
 	type FieldParts = { control: Control; error: HTMLElement; hintId: string | null };
@@ -123,15 +123,9 @@ const inputId = (field: ShippingField) => `shipping-${field}`;
 		};
 
 		// 戻ってきたときは、保存した入力を戻す
-		try {
-			const saved = parseShipping(storage?.getItem(SHIPPING_STORAGE_KEY) ?? null);
-			for (const field of SHIPPING_FIELDS) {
-				const value = saved[field];
-				if (value !== undefined) parts.get(field)!.control.value = value;
-			}
-		} catch {
-			// 読めないときは空のまま
-		}
+		// 壊れた・古い形のデータや、読めないときは空の欄のまま（loadShipping が null を返す）
+		const restored = loadShipping(storage);
+		if (restored) for (const field of SHIPPING_FIELDS) parts.get(field)!.control.value = restored[field];
 
 		// エラーを出した欄は、直したらすぐ消す（打っている途中では新しいエラーを出さない）
 		for (const field of SHIPPING_FIELDS) {
@@ -148,7 +142,8 @@ const inputId = (field: ShippingField) => `shipping-${field}`;
 
 		form.addEventListener('submit', (event) => {
 			event.preventDefault();
-			const result = validateShipping(values());
+			// 検査が通ったときだけ保存する（エラーのときは sessionStorage に触らない）
+			const result = submitShipping(values(), storage);
 			if (!result.ok) {
 				for (const field of SHIPPING_FIELDS) showError(field, result.errors[field]);
 				status.textContent = '';
@@ -161,18 +156,11 @@ const inputId = (field: ShippingField) => `shipping-${field}`;
 				showError(field, undefined);
 				parts.get(field)!.control.value = result.value[field]; // そろえた形（123-4567・数字だけの電話番号）
 			}
-			let saved = false;
-			try {
-				storage?.setItem(SHIPPING_STORAGE_KEY, JSON.stringify(result.value));
-				saved = storage !== null;
-			} catch {
-				saved = false;
-			}
 			if (CHECKOUT_PATHS.payment) {
 				window.location.assign(CHECKOUT_PATHS.payment);
 				return;
 			}
-			say(saved ? PAYMENT_NOT_READY_MESSAGE : `${PAYMENT_NOT_READY_MESSAGE}。ブラウザに保存できないため、入力はこの画面の間だけ残ります`);
+			say(result.saved ? PAYMENT_NOT_READY_MESSAGE : `${PAYMENT_NOT_READY_MESSAGE}。ブラウザに保存できないため、入力はこの画面の間だけ残ります`);
 		});
 	}
 </script>
