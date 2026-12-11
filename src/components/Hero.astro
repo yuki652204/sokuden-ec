@@ -45,5 +45,11 @@ const imageSizes = '(min-width: 1440px) 50vw, (min-width: 768px) 720px, 312px';
 		<span class="hero__catch">{campaign.catch.before}<span class="hero__em">{campaign.catch.emphasis}</span>{campaign.catch.after}</span>
 	</h1>
 
-	<a class="hero__button" href={campaign.cta.href}>{campaign.cta.label}</a>
+	<!-- 矢印は飾り。読み上げは文字（「詳細はこちら」）だけ -->
+	<a class="hero__button" href={campaign.cta.href}>
+		<span class="hero__button-label">{campaign.cta.label}</span>
+		<svg class="hero__button-icon" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+			<path d="M2 8h11M9 4l4 4-4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path>
+		</svg>
+	</a>
 </section>

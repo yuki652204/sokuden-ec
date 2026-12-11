@@ -35,13 +35,16 @@ $hero-title-top-pc: 152px; // 1 行目の行の上端（ベースライン 203 �
 $hero-catch-gap-pc: 16px; // 1 行目と 2 行目のすき間（2 行目のベースライン 286 になる値）
 $hero-catch-box-extra-sp: 4px; // 2 行目の行の箱が、行の高さより高い分（「10%OFF」が大きいため。実測）
 $hero-catch-box-extra-pc: 7px;
-$hero-button-top-sp: 166px;
+$hero-button-top-sp: 147px; // カンプは 166（高さ 25）。高さを $hero-button-height-sp にしたため、下端（191）とヒーローの下の余白 9 をカンプにそろえる
 $hero-button-top-pc: 324px;
-$hero-button-width-sp: 125px;
-$hero-button-height-sp: 25px; // 見た目の高さ（押せる範囲は $tap-target-min まで広げる）
+$hero-button-height-sp: $tap-target-min; // 768px 未満の高さ（指で押しやすく。内側の上下の余白で作る。カンプは 25）
+$hero-button-padding-x-sp: 32px; // 768px 未満の左右の余白。幅は「文字の幅＋左右の余白」（PC のボタンの、中身から端までの 32 に合わせる）
 $hero-button-width-pc: 184px;
 $hero-button-height-pc: 45px;
-$hero-button-radius-sp: 1px;
+$hero-button-icon-size: 1em; // 「詳細はこちら」の右の矢印の幅と高さ（文字の大きさ 16px に合わせる）
+$hero-button-icon-gap: 8px; // 文字と矢印のすき間
+$hero-button-icon-shift: 4px; // ホバー・キーボードで選んだときに矢印が右へ動く量
+$hero-button-focus-offset: 3px; // フォーカスの枠とボタンのすき間（白い枠を写真の上で見やすくする）
 $hero-overlay-solid-until-pc: 600px; // PC：左端からここまで黒い膜を同じ濃さで重ねる
 $hero-overlay-fade-end-pc: 720px; // PC：ここで黒い膜が透明になる
 $hero-image-seam-overlap: 1px; // 左右の写真を重ねる幅（境目に隙間や線が出ないように）
@@ -159,6 +162,7 @@ $z-index-rank-badge: 1; // 順位の三角（商品の画像の上）
 // 商品詳細（PR #17）
 $menu-close-angle: 45deg; // メニューを開いている間の×の線の傾き
 $motion-duration-menu-icon: 0.2s; // 三本線 ⇄ ×の切り替え（「動きを減らす」設定では止まる）
+$motion-duration-cta: 0.2s; // ヒーローの「詳細はこちら」の背景の色と矢印の動き（「動きを減らす」設定では動かさない）
 $opacity-hidden: 0; // 見えなくする（×の形のときの中の線）
 $button-height-lg: 56px; // 商品詳細の「カートに入れる」「お気に入りに追加」
 $button-icon-size: 20px; // ボタンの左の絵（カート・ハート）

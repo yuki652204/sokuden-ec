@@ -34,10 +34,13 @@ $color-product-price: #1C1C1C; // 商品カードの価格
 $color-focus-ring-inverse: #FFFFFF; // 暗い背景の上のフォーカス枠
 $color-hero-text: #FFFFFF; // ヒーローの文言
 $color-hero-overlay: rgba(0, 0, 0, 0.45); // ヒーローの写真に重ねる黒い膜（白文字と 3:1 以上）
-$color-hero-button-bg-sp: #E4E4E4;
-$color-hero-button-text-sp: #1C1C1C;
-$color-hero-button-bg-pc: #FFFFFF;
-$color-hero-button-text-pc: #000000;
+// ヒーローの「詳細はこちら」（カンプは SP #E4E4E4・PC #FFFFFF の地に黒い文字。意図した差は docs/design-diffs.md）
+// 黄色にした理由：暗い写真の上で訴求を強めるため。オレンジは文字との比が足りないか写真のチェーンソーの色と溶け込み、
+// 赤はエラーの赤（$color-error #C62828）と見分けにくく、まちがいの印に見えるため使わない
+$color-cta-bg: #FFC400; // 背景。文字（$color-cta-text）との比 10.89
+$color-cta-bg-hover: #FFB300; // ホバー・キーボードで選んだときの背景。文字との比 9.69
+$color-cta-text: #1A1A1A; // 文字と矢印（矢印は currentColor）。背景との比 10.89、ホバー時 9.69（小数第 3 位以下は切り捨て）
+$color-cta-focus-ring: #FFFFFF; // フォーカスの枠。暗い写真の上で見えるように白（$color-focus-ring #333333 は見えないため）
 $placeholder-opacity: 1; // プレースホルダーの不透明度（ブラウザが薄くしないように）
 
 // 商品詳細（PR #17）
@@ -56,6 +59,7 @@ $color-cart-items-frame-bg-sp: #FCFCFC; // SP の商品の枠
 $color-cart-separator: #E0E0E0; // 区切り線
 
 // 配送先（PR #20）。同じ値のトークンがあるものは、それを指す
+// 例外：$color-checkout-placeholder は文字の色で比 4.5 以上が必要なので、値を直接持つ
 $color-checkout-label: $color-product-model; // ラベル・説明の文（#545454）
 $color-checkout-input-border: #8A8A8A; // 入力欄の枠（白の上で 3.45:1。WCAG 2.1 1.4.11 の 3:1 以上）
 $color-checkout-placeholder: #767676; // プレースホルダー・都道府県の「選んでください」。文字の色なので白との比 4.5 以上が必要（#767676 で 4.54）。枠の色と共用しない
