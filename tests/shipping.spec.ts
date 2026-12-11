@@ -181,6 +181,49 @@ test.describe('配送先', () => {
 		expect(order).toEqual(['name', 'postalCode', 'prefecture', 'city', 'address', 'tel', 'お支払いへ進む']);
 	});
 
+	test('sessionStorage が使えないとき（読むと例外）も、入力して送信でき、その旨を文字で出す', async ({ page }) => {
+		const errors: string[] = [];
+		page.on('pageerror', (e) => errors.push(e.message));
+		await page.addInitScript(() => {
+			Object.defineProperty(window, 'sessionStorage', {
+				get() {
+					throw new DOMException('denied', 'SecurityError');
+				},
+			});
+		});
+		await openWithCart(page);
+		await fillValid(page);
+		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
+		await expect(page.locator('.shipping-form__status')).toHaveText('お支払いのページは準備中です。ブラウザに保存できないため、入力はこの画面の間だけ残ります');
+		await expect(page.getByLabel('郵便番号')).toHaveValue('100-0001');
+		expect(errors).toEqual([]);
+	});
+
+	test('sessionStorage に書けないとき（getItem・setItem が例外）も、止まらずに送信できる', async ({ page }) => {
+		const errors: string[] = [];
+		page.on('pageerror', (e) => errors.push(e.message));
+		await page.addInitScript(() => {
+			Storage.prototype.getItem = function (this: Storage, key: string) {
+				if (this === window.sessionStorage) throw new DOMException('denied', 'SecurityError');
+				return Object.prototype.hasOwnProperty.call(this, key) ? (this as unknown as Record<string, string>)[key] : null;
+			};
+			const setItem = Storage.prototype.setItem;
+			Storage.prototype.setItem = function (this: Storage, key: string, value: string) {
+				if (this === window.sessionStorage) throw new DOMException('full', 'QuotaExceededError');
+				setItem.call(this, key, value);
+			};
+		});
+		await openWithCart(page);
+		await fillValid(page);
+		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
+		await expect(page.locator('.shipping-form__status')).toHaveText('お支払いのページは準備中です。ブラウザに保存できないため、入力はこの画面の間だけ残ります');
+		// 例外のあとも、直して送り直せる
+		await page.getByLabel('電話番号').fill('12345');
+		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
+		await expect(page.locator('#shipping-tel-error')).toBeVisible();
+		expect(errors).toEqual([]);
+	});
+
 	test('カートが空のときは「カートに商品がありません」とカートへのリンクだけ', async ({ page }) => {
 		await page.goto('/checkout/shipping');
 		await expect(page.getByText('カートに商品がありません')).toBeVisible();
