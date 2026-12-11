@@ -9,6 +9,8 @@
 // 2 行目は「10%OFF」の字が大きいため、行の箱が行の高さより高くなる（実測 SP +4px、PC +7px）
 $hero-button-gap-sp: $hero-button-top-sp - $hero-title-top-sp - $line-height-hero-period-sp - $line-height-hero-catch-sp - $hero-catch-box-extra-sp; // 56
 $hero-button-gap-pc: $hero-button-top-pc - $hero-title-top-pc - $line-height-hero-pc * 2 - $hero-catch-gap-pc - $hero-catch-box-extra-pc; // 29
+// 768px 未満のボタンの上下の余白（高さ $hero-button-height-sp から文字の大きさを引いた半分。行の高さは 1）
+$hero-button-padding-y-sp: ($hero-button-height-sp - $font-size-hero-button) * 0.5; // 14
 // ボタンの下からヒーローの下端まで
 $hero-bottom-sp: $hero-height-sp - $hero-button-top-sp - $hero-button-height-sp; // 9
 $hero-bottom-pc: $hero-height-pc - $hero-button-top-pc - $hero-button-height-pc; // 94
@@ -19,10 +21,12 @@ $hero-bottom-pc: $hero-height-pc - $hero-button-top-pc - $hero-button-height-pc;
 	min-height: $hero-height-sp;
 	padding: $hero-title-top-sp $gutter-home-sp $hero-bottom-sp;
 	color: $color-hero-text;
+	text-align: center; // 768px 未満は見出しとボタンを左右の真ん中にそろえる
 
 	// 768〜1023px は左端を 40 にそろえ、1024px から 108
 	@include pc {
 		min-height: $hero-height-pc;
+		text-align: start;
 		padding: $hero-title-top-pc $gutter-pc $hero-bottom-pc;
 	}
 
@@ -132,10 +136,11 @@ $hero-bottom-pc: $hero-height-pc - $hero-button-top-pc - $hero-button-height-pc;
 		align-items: center;
 		justify-content: center; // 文字と矢印をまとめて、左右の真ん中に置く
 		gap: $hero-button-icon-gap;
-		width: $hero-button-width-sp;
-		height: $hero-button-height-sp;
-		margin-top: $hero-button-gap-sp;
-		border-radius: $hero-button-radius-sp;
+		// 768px 未満：幅は文字の幅＋左右の余白、高さは上下の余白で作り、左右の真ん中に置く
+		width: fit-content;
+		margin: $hero-button-gap-sp auto 0;
+		padding: $hero-button-padding-y-sp $hero-button-padding-x-sp;
+		border-radius: $radius;
 		background-color: $color-cta-bg;
 		color: $color-cta-text;
 		font-size: $font-size-hero-button;
@@ -143,13 +148,6 @@ $hero-bottom-pc: $hero-height-pc - $hero-button-top-pc - $hero-button-height-pc;
 		text-decoration: none;
 		white-space: nowrap;
 		transition: background-color $motion-duration-cta;
-
-		// SP：見た目は 25px のまま、押せる範囲だけ上下に広げて $tap-target-min にする
-		&::before {
-			content: '';
-			position: absolute;
-			inset: (($tap-target-min - $hero-button-height-sp) * -0.5) 0;
-		}
 
 		// ホバーは、マウスなどでホバーできるときだけ（スマホで押したあとに色が残らないように）
 		@media (hover: hover) {
@@ -173,17 +171,13 @@ $hero-bottom-pc: $hero-height-pc - $hero-button-top-pc - $hero-button-height-pc;
 		@include pc {
 			width: $hero-button-width-pc;
 			height: $hero-button-height-pc;
-			margin-top: $hero-button-gap-pc;
-			border-radius: $radius;
-
-			&::before {
-				content: none;
-			}
+			margin: $hero-button-gap-pc 0 0;
+			padding: 0;
 		}
 	}
 
 	// 右向きの矢印。色は文字と同じ（currentColor）。
-	// 768px 未満は出さない（ボタンの幅 125px では、ホバーで動いたときや文字の間隔を広げたときにはみ出すため）
+	// 768px 未満は出さない（カンプの幅 125px では、ホバーで動いたときや文字の間隔を広げたときにはみ出したため）
 	&__button-icon {
 		display: none;
 		flex: none;

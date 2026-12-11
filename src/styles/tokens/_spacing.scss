@@ -35,13 +35,12 @@ $hero-title-top-pc: 152px; // 1 行目の行の上端（ベースライン 203 �
 $hero-catch-gap-pc: 16px; // 1 行目と 2 行目のすき間（2 行目のベースライン 286 になる値）
 $hero-catch-box-extra-sp: 4px; // 2 行目の行の箱が、行の高さより高い分（「10%OFF」が大きいため。実測）
 $hero-catch-box-extra-pc: 7px;
-$hero-button-top-sp: 166px;
+$hero-button-top-sp: 147px; // カンプは 166（高さ 25）。高さを $hero-button-height-sp にしたため、下端（191）とヒーローの下の余白 9 をカンプにそろえる
 $hero-button-top-pc: 324px;
-$hero-button-width-sp: 125px;
-$hero-button-height-sp: 25px; // 見た目の高さ（押せる範囲は $tap-target-min まで広げる）
+$hero-button-height-sp: $tap-target-min; // 768px 未満の高さ（指で押しやすく。内側の上下の余白で作る。カンプは 25）
+$hero-button-padding-x-sp: 32px; // 768px 未満の左右の余白。幅は「文字の幅＋左右の余白」（PC のボタンの、中身から端までの 32 に合わせる）
 $hero-button-width-pc: 184px;
 $hero-button-height-pc: 45px;
-$hero-button-radius-sp: 1px;
 $hero-button-icon-size: 1em; // 「詳細はこちら」の右の矢印の幅と高さ（文字の大きさ 16px に合わせる）
 $hero-button-icon-gap: 8px; // 文字と矢印のすき間
 $hero-button-icon-shift: 4px; // ホバー・キーボードで選んだときに矢印が右へ動く量
