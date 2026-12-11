@@ -3,14 +3,26 @@
 	"name": "sokuden-ec",
 	// Workers ランタイムの互換性の基準日
 	"compatibility_date": "2026-12-01",
+	// Worker のスクリプト。/api/* だけがここを通る（下の run_worker_first）
+	"main": "worker/index.ts",
 	// 静的ファイルの配信元（astro build の出力先）
 	"assets": {
 		"directory": "./dist",
 		// ないページは dist/404.html をステータス 404 で返す
-		"not_found_handling": "404-page"
+		"not_found_handling": "404-page",
+		// スクリプトから静的ファイルを読むときの名前（env.ASSETS）
+		"binding": "ASSETS",
+		// /api/* だけ先にスクリプトへ渡す。それ以外は今までどおり静的ファイルを配る
+		"run_worker_first": ["/api/*"]
 	},
-	// *.workers.dev のサブドメインでも公開する
-	"workers_dev": true,
+	// *.workers.dev のサブドメインでは本番を公開しない（独自ドメインだけ）
+	"workers_dev": false,
+	// 版ごと・Preview ごとの URL（*.workers.dev）を出す
+	"preview_urls": true,
+	// ログ（Workers Logs）を残す。リクエストの本文やヘッダーは出さない
+	"observability": { "enabled": true },
+	// 本番の変数
+	"vars": { "ENVIRONMENT": "production" },
 	// 独自ドメインでの公開先
 	"routes": [
 		{
@@ -18,6 +30,8 @@
 			"custom_domain": true
 		}
 	],
-	// PR ごとのプレビュービルドを有効にする
-	"previews": {}
+	// PR ごとの Worker Previews（npx wrangler preview）。D1 は次の PR で足す
+	"previews": {
+		"vars": { "ENVIRONMENT": "preview" }
+	}
 }
