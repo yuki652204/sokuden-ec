@@ -130,17 +130,19 @@ $hero-bottom-pc: $hero-height-pc - $hero-button-top-pc - $hero-button-height-pc;
 		position: relative;
 		display: flex;
 		align-items: center;
-		justify-content: center;
+		justify-content: center; // 文字と矢印をまとめて、左右の真ん中に置く
+		gap: $hero-button-icon-gap;
 		width: $hero-button-width-sp;
 		height: $hero-button-height-sp;
 		margin-top: $hero-button-gap-sp;
 		border-radius: $hero-button-radius-sp;
-		background-color: $color-hero-button-bg-sp;
-		color: $color-hero-button-text-sp;
+		background-color: $color-cta-bg;
+		color: $color-cta-text;
 		font-size: $font-size-hero-button;
 		line-height: $line-height-none;
 		text-decoration: none;
 		white-space: nowrap;
+		transition: background-color $motion-duration-cta;
 
 		// SP：見た目は 25px のまま、押せる範囲だけ上下に広げて $tap-target-min にする
 		&::before {
@@ -149,9 +151,23 @@ $hero-bottom-pc: $hero-height-pc - $hero-button-top-pc - $hero-button-height-pc;
 			inset: (($tap-target-min - $hero-button-height-sp) * -0.5) 0;
 		}
 
+		// ホバーは、マウスなどでホバーできるときだけ（スマホで押したあとに色が残らないように）
+		@media (hover: hover) {
+			&:hover {
+				background-color: $color-cta-bg-hover;
+			}
+		}
+
+		// キーボードで選んだときも、ホバーと同じ見た目。枠は暗い写真の上で見える白
 		&:focus-visible {
-			outline: $focus-ring-width solid $color-focus-ring-inverse;
-			outline-offset: $focus-ring-offset;
+			outline: $focus-ring-width solid $color-cta-focus-ring;
+			outline-offset: $hero-button-focus-offset;
+			background-color: $color-cta-bg-hover;
+		}
+
+		// 「動きを減らす」設定のときは、色だけ変える（すぐに変わる）
+		@media (prefers-reduced-motion: reduce) {
+			transition: none;
 		}
 
 		@include pc {
@@ -159,11 +175,43 @@ $hero-bottom-pc: $hero-height-pc - $hero-button-top-pc - $hero-button-height-pc;
 			height: $hero-button-height-pc;
 			margin-top: $hero-button-gap-pc;
 			border-radius: $radius;
-			background-color: $color-hero-button-bg-pc;
-			color: $color-hero-button-text-pc;
 
 			&::before {
 				content: none;
+			}
+		}
+	}
+
+	// 右向きの矢印。色は文字と同じ（currentColor）。
+	// 768px 未満は出さない（ボタンの幅 125px では、ホバーで動いたときや文字の間隔を広げたときにはみ出すため）
+	&__button-icon {
+		display: none;
+		flex: none;
+		width: $hero-button-icon-size;
+		height: $hero-button-icon-size;
+		transition: transform $motion-duration-cta;
+
+		@include pc {
+			display: block;
+		}
+
+		@media (hover: hover) {
+			.hero__button:hover & {
+				transform: translateX($hero-button-icon-shift);
+			}
+		}
+
+		.hero__button:focus-visible & {
+			transform: translateX($hero-button-icon-shift);
+		}
+
+		// 「動きを減らす」設定のときは、矢印を動かさない
+		@media (prefers-reduced-motion: reduce) {
+			transition: none;
+
+			.hero__button:hover &,
+			.hero__button:focus-visible & {
+				transform: none;
 			}
 		}
 	}
