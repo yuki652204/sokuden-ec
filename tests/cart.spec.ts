@@ -73,8 +73,7 @@ test.describe('カート', () => {
 		);
 		// 2980 × 3 = 8940、消費税は 8940 × 10 ÷ 110 = 812.7… → 812
 		expect(rows).toEqual(['小計（税込）:¥8,940', 'うち消費税:¥812', '合計:¥8,940']);
-		await page.getByRole('button', { name: '購入手続きへ進む' }).click();
-		await expect(page.locator('.cart-summary__status')).toHaveText('準備中です');
+		await expect(page.getByRole('link', { name: '購入手続きへ進む' })).toHaveAttribute('href', '/checkout/shipping');
 		await expect(page.locator('.cart-summary').getByRole('link', { name: '買い物を続ける' })).toHaveAttribute('href', '/#sale');
 	});
 

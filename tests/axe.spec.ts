@@ -9,6 +9,7 @@ const pages = [
 	{ name: 'スタイルガイド', path: '/styleguide/' },
 	{ name: '商品詳細', path: '/products/01/' },
 	{ name: 'カート（空）', path: '/cart' },
+	{ name: '配送先（カートが空）', path: '/checkout/shipping' },
 	{ name: '404', path: '/this-page-does-not-exist' },
 ];
 const widths = [375, 1440];
@@ -45,7 +46,7 @@ for (const width of [375, 1440]) {
 
 // カート：商品あり、数量のエラー、localStorage が使えないとき
 for (const width of [375, 1440]) {
-	test(`axe: カート（${width}px、商品あり・数量のエラー・購入手続きの「準備中です」）`, async ({ page }) => {
+	test(`axe: カート（${width}px、商品あり・数量のエラー）`, async ({ page }) => {
 		await page.setViewportSize({ width, height: 900 });
 		await page.goto('/cart');
 		await page.evaluate(() => localStorage.setItem('sokuden-cart', '[{"id":"01","quantity":3},{"id":"06","quantity":1},{"id":"10","quantity":2}]'));
@@ -56,10 +57,35 @@ for (const width of [375, 1440]) {
 		await page.getByLabel('SD466 の数量').fill('11');
 		await page.getByLabel('SD466 の数量').press('Tab');
 		await expect(page.locator('#cart-quantity-01-error')).toBeVisible();
-		await page.getByRole('button', { name: '購入手続きへ進む' }).click();
-		await expect(page.locator('.cart-summary__status')).toHaveText('準備中です');
 		results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
 		expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`), 'エラー').toEqual([]);
+	});
+}
+
+// 配送先：商品あり、入力のエラー、送信した後
+for (const width of [375, 1440]) {
+	test(`axe: 配送先（${width}px、商品あり・入力のエラー・送信した後）`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto('/cart');
+		await page.evaluate(() => localStorage.setItem('sokuden-cart', '[{"id":"01","quantity":1},{"id":"06","quantity":1}]'));
+		await page.goto('/checkout/shipping');
+		await expect(page.locator('.order-item')).toHaveCount(2);
+		let results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+		expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`), '商品あり').toEqual([]);
+		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
+		await expect(page.locator('#shipping-tel-error')).toBeVisible();
+		results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+		expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`), 'エラー').toEqual([]);
+		await page.getByLabel('氏名').fill('速伝 太郎');
+		await page.getByLabel('郵便番号').fill('1000001');
+		await page.getByLabel('都道府県').selectOption('東京都');
+		await page.getByLabel('市区町村').fill('千代田区');
+		await page.getByLabel('番地/建物名').fill('1-2-3');
+		await page.getByLabel('電話番号').fill('09012345678');
+		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
+		await expect(page.getByRole('status')).toHaveText('お支払いのページは準備中です');
+		results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+		expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`), '送信した後').toEqual([]);
 	});
 }
 

@@ -1,0 +1,168 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+// 配送先の入力。〜1023px：入力欄 高さ 48・ラベルからラベルまで 97。1024px〜：幅 404・高さ 54・113
+// ラベルのベースラインから入力欄の上端まで 13
+.shipping-form {
+	@include lg {
+		max-width: $checkout-form-width-lg;
+	}
+
+	&__title {
+		margin: 0;
+		color: $color-text;
+		font-size: $font-size-checkout-title-sp;
+		font-weight: $font-weight-bold;
+		line-height: $line-height-none;
+
+		@include lg {
+			font-size: $font-size-checkout-title-pc;
+		}
+	}
+
+	&__notice {
+		margin: $checkout-notice-top 0 0;
+		color: $color-checkout-label;
+		font-size: $font-size-checkout-hint;
+		line-height: $line-height-body;
+	}
+
+	&__form {
+		margin: 0;
+	}
+
+	&__field {
+		& + & {
+			margin-top: $checkout-field-gap-sp;
+
+			@include lg {
+				margin-top: $checkout-field-gap-lg;
+			}
+		}
+
+		&:first-child {
+			margin-top: $checkout-first-field-top;
+		}
+	}
+
+	&__label {
+		display: block;
+		color: $color-checkout-label;
+		font-size: $font-size-checkout-label;
+		line-height: $line-height-checkout-label;
+	}
+
+	&__input {
+		display: block;
+		width: 100%;
+		height: $input-height;
+		margin-top: $checkout-label-input-gap;
+		padding: 0 $checkout-input-padding-x;
+		border: $border-width solid $color-checkout-input-border;
+		border-radius: $checkout-input-radius;
+		background-color: $color-bg;
+		color: $color-text;
+		font-family: inherit;
+		font-size: $font-size-checkout-input;
+
+		@include lg {
+			height: $checkout-input-height-lg;
+		}
+
+		&::placeholder {
+			color: $color-checkout-placeholder;
+			opacity: $placeholder-opacity; // Firefox はプレースホルダーを薄くするため、色をそのまま出す
+		}
+
+		&:focus-visible {
+			outline: $focus-ring-width solid $color-focus-ring;
+			outline-offset: $focus-ring-offset;
+		}
+
+		&[aria-invalid='true'] {
+			border-color: $color-error;
+		}
+
+		// 都道府県。見た目は入力欄と同じにし、右に「∨」を置く
+		&--select {
+			padding-right: $checkout-select-padding-right;
+			appearance: none;
+			cursor: pointer;
+
+			// まだ選んでいないときは、プレースホルダーと同じ色
+			&:invalid {
+				color: $color-checkout-placeholder;
+			}
+
+			option {
+				color: $color-text;
+			}
+		}
+	}
+
+	// 「∨」は入れ物に置く（select には ::after を付けられないため）
+	&__select {
+		position: relative;
+
+		&::after {
+			position: absolute;
+			right: $checkout-select-arrow-right;
+			bottom: 50%;
+			width: $checkout-select-arrow-size;
+			height: $checkout-select-arrow-size;
+			border-right: $icon-stroke-width solid $color-checkout-label;
+			border-bottom: $icon-stroke-width solid $color-checkout-label;
+			transform: translateY($checkout-select-arrow-shift) rotate($checkout-select-arrow-angle);
+			content: '';
+			pointer-events: none;
+		}
+	}
+
+	// select は入れ物の中にあるため、ラベルとの間は入れ物で取る
+	&__select &__input {
+		margin-top: 0;
+	}
+
+	&__select {
+		margin-top: $checkout-label-input-gap;
+	}
+
+	&__error,
+	&__hint {
+		margin: $checkout-hint-top 0 0;
+		font-size: $font-size-checkout-hint;
+		line-height: $line-height-body;
+	}
+
+	&__error {
+		color: $color-error;
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	&__hint {
+		color: $color-checkout-label;
+	}
+
+	&__submit {
+		margin-top: $checkout-button-top-sp;
+
+		@include lg {
+			margin-top: $checkout-button-top-lg;
+		}
+	}
+
+	// 読み上げのため、空のときも消さない。空のときは高さ 0
+	&__status {
+		margin: $checkout-status-top 0 0;
+		color: $color-text;
+		font-size: $font-size-base;
+		line-height: $line-height-body;
+
+		&:empty {
+			margin-top: 0;
+		}
+	}
+}

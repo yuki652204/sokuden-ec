@@ -1,6 +1,7 @@
 ---
 import '../styles/components/_cart-summary.scss';
 import Button from './Button.astro';
+import { CHECKOUT_PATHS } from '../lib/checkout';
 
 interface Props {
 	class?: string;
@@ -26,8 +27,7 @@ const { class: className } = Astro.props;
 			<dd class="cart-summary__value" data-cart-total></dd>
 		</div>
 	</dl>
-	<!-- 購入手続きはまだないため、押すと「準備中です」と出す -->
-	<Button type="button" size="lg" block class="cart-summary__checkout">購入手続きへ進む</Button>
+	<!-- 購入手続きの最初のページ（配送先）へ -->
+	<Button href={CHECKOUT_PATHS.shipping} size="lg" block class="cart-summary__checkout">購入手続きへ進む</Button>
 	<Button href="/#sale" variant="outline" size="lg" block class="cart-summary__continue">買い物を続ける</Button>
-	<p class="cart-summary__status" role="status" data-cart-checkout-status></p>
 </section>

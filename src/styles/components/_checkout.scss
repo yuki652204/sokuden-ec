@@ -1,0 +1,148 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+// 配送先のページ（/checkout/shipping）。y は main の上端が 0
+// 〜1023px：1 列（請求金額 → 配送先 → カゴの中の商品）。768〜1023px は本文の最大幅 560 を中央に
+// 1024px〜：左に配送先（左端 122）、右に #fcfcfc の列（画面の中央から右端まで）で商品と請求金額
+.checkout {
+	max-width: $checkout-content-max-width-sp + $gutter-home-sp * 2;
+	margin: 0 auto;
+	padding: 0 $gutter-home-sp;
+
+	@include lg {
+		max-width: none;
+		padding: 0;
+	}
+
+	&__sr-only {
+		position: absolute;
+		width: $sr-only-size;
+		height: $sr-only-size;
+		margin: 0;
+		overflow: hidden;
+		clip-path: inset(50%);
+		white-space: nowrap;
+	}
+
+	&__message {
+		margin: $cart-title-top-sp 0 0;
+		color: $color-text;
+		font-size: $font-size-base;
+		line-height: $line-height-body;
+
+		@include lg {
+			margin: $cart-title-top-pc $gutter-home-lg 0;
+		}
+	}
+
+	&__empty {
+		padding: $cart-title-top-sp 0 $cart-bottom-sp;
+
+		@include lg {
+			padding: $cart-title-top-pc $gutter-home-lg $cart-bottom-pc;
+		}
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	&__empty-text {
+		margin: 0;
+		color: $color-text;
+		font-size: $font-size-cart-summary;
+		line-height: $line-height-body;
+	}
+
+	&__cart-link {
+		width: 100%;
+		margin-top: $cart-empty-button-top;
+
+		@include pc {
+			width: $cart-empty-button-width-pc;
+		}
+	}
+
+	&__content {
+		padding-bottom: $cart-bottom-sp;
+
+		// 右の列の背景（#fcfcfc）は ::before で、右の列の上から下まで敷く
+		@include lg {
+			display: grid;
+			grid-template-areas:
+				'form items'
+				'form totals';
+			grid-template-rows: auto 1fr;
+			grid-template-columns: 1fr 1fr;
+			padding-bottom: 0;
+
+			&::before {
+				grid-area: 1 / 2 / -1 / 3;
+				background-color: $color-checkout-aside-bg;
+				content: '';
+			}
+		}
+
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	&__totals {
+		padding-top: $checkout-totals-title-top-sp;
+
+		@include lg {
+			grid-area: totals;
+			align-self: start;
+			margin: $checkout-totals-top-lg $checkout-aside-padding-right-lg $cart-bottom-pc $checkout-aside-padding-left-lg;
+			padding-top: $checkout-totals-row-top-lg;
+		}
+	}
+
+	// 左端 122。狭い PC では、右の列との間を 40 以上あける
+	&__form {
+		margin-top: $checkout-form-title-top-sp;
+
+		@include lg {
+			grid-area: form;
+			// margin の % は列の幅に対して決まる
+			margin: $checkout-form-title-top-lg 0 $cart-bottom-pc min(#{$checkout-form-left-lg}, calc(100% - #{$checkout-form-width-lg + $checkout-form-min-gap-lg}));
+		}
+	}
+
+	&__items {
+		@include lg {
+			grid-area: items;
+			margin: 0 $checkout-aside-padding-right-lg 0 $checkout-aside-padding-left-lg;
+		}
+	}
+
+	&__items-title {
+		margin: $checkout-items-title-top-sp 0 0;
+		color: $color-text;
+		font-size: $font-size-checkout-title-sp;
+		font-weight: $font-weight-bold;
+		line-height: $line-height-none;
+
+		@include lg {
+			margin-top: $checkout-items-title-top-lg;
+			font-size: $font-size-checkout-title-pc;
+		}
+	}
+
+	// SP は #fcfcfc の枠に入れる。PC は列の背景がその色
+	&__list {
+		margin: $checkout-items-top-sp 0 0;
+		padding: $checkout-items-padding-y-sp $checkout-items-padding-x-sp;
+		border-radius: $cart-items-frame-radius-sp;
+		background-color: $color-checkout-aside-bg;
+		list-style: none;
+
+		@include lg {
+			margin-top: $checkout-items-top-lg;
+			padding: 0;
+			border-radius: 0;
+			background-color: transparent;
+		}
+	}
+}

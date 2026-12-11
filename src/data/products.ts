@@ -71,4 +71,24 @@ export const productSpecs = (product: Product): { term: string; value: string }[
 ];
 
 // 価格の書き方は、ブラウザの部品（カート）でも使うため src/lib/format.ts に置いている
+/** ブラウザで商品の行（カート・配送先の注文の内容）を作るための、表示用の情報 */
+export type ProductDisplayInfo = {
+	id: string;
+	model: string;
+	name: string;
+	path: string;
+	image: { src: string; width: number; height: number };
+};
+export const productDisplayInfo = (): ProductDisplayInfo[] =>
+	products.map((p) => ({
+		id: p.id,
+		model: p.model,
+		name: productName(p),
+		path: productPath(p),
+		image: { src: p.imageSrc.src, width: p.imageSrc.width, height: p.imageSrc.height },
+	}));
+
+/** <script type="application/json"> に入れる形（「<」を文字の参照にする） */
+export const productDisplayJson = (): string => JSON.stringify(productDisplayInfo()).replaceAll('<', '\\u003c');
+
 export { formatPriceYen } from '../lib/format';

@@ -54,3 +54,10 @@ $color-quantity-border: #767676; // 数量の入力欄の枠（白の上で 4.54
 $color-cart-item-image-bg: #F2F2F2; // 商品の画像の枠
 $color-cart-items-frame-bg-sp: #FCFCFC; // SP の商品の枠
 $color-cart-separator: #E0E0E0; // 区切り線
+
+// 配送先（PR #20）。同じ値のトークンがあるものは、それを指す
+$color-checkout-label: $color-product-model; // ラベル・説明の文（#545454）
+$color-checkout-input-border: #8A8A8A; // 入力欄の枠（白の上で 3.45:1。WCAG 2.1 1.4.11 の 3:1 以上）
+$color-checkout-placeholder: $color-quantity-border; // プレースホルダー（#767676。白の上で 4.54:1）
+$color-checkout-quantity: #707070; // 商品の「数量」（#fcfcfc の上で 4.83:1）
+$color-checkout-aside-bg: $color-cart-items-frame-bg-sp; // PC の右の列・SP の商品の枠（#FCFCFC）

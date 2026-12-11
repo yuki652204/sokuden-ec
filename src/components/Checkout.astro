@@ -1,0 +1,114 @@
+---
+import '../styles/components/_checkout.scss';
+import '../styles/components/_order-item.scss';
+import Button from './Button.astro';
+import OrderTotals from './OrderTotals.astro';
+import ShippingForm from './ShippingForm.astro';
+import { productDisplayJson } from '../data/products';
+import { CHECKOUT_PATHS } from '../lib/checkout';
+
+// 商品の行を作るための情報（表示用）。金額はカートと同じ src/lib/cart.ts の priceCart で出す
+const productJson = productDisplayJson();
+---
+
+<!--
+	配送先のページ。中身はブラウザに保存したカートから、下の script で作る。
+	DOM の順：請求金額 → 配送先 → カゴの中の商品（SP の見た目の順。PC は grid-template-areas で並べ替える。
+	フォーカスできるのは配送先の欄とボタンだけなので、Tab の順は変わらない）
+-->
+<div class="checkout" data-checkout>
+	<h1 class="checkout__sr-only">ご注文手続き（配送先）</h1>
+	<noscript>
+		<p class="checkout__message">配送先を入力するには、ブラウザの JavaScript を有効にしてください</p>
+	</noscript>
+
+	<div class="checkout__empty" hidden data-checkout-empty>
+		<p class="checkout__empty-text">カートに商品がありません</p>
+		<Button href={CHECKOUT_PATHS.cart} variant="outline" size="lg" class="checkout__cart-link">カートを見る</Button>
+	</div>
+
+	<div class="checkout__content" hidden data-checkout-content>
+		<OrderTotals class="checkout__totals" />
+		<ShippingForm class="checkout__form" />
+		<section class="checkout__items" aria-labelledby="checkout-items-title">
+			<h2 class="checkout__items-title" id="checkout-items-title">カゴの中の商品</h2>
+			<ul class="checkout__list" data-checkout-items></ul>
+		</section>
+	</div>
+
+	<!-- 商品 1 件の形。script が写して、文字は textContent で入れる -->
+	<template data-checkout-item-template>
+		<li class="order-item">
+			<div class="order-item__media">
+				<img class="order-item__image" decoding="async" data-order-item-image />
+			</div>
+			<div class="order-item__body">
+				<h3 class="order-item__name" data-order-item-name></h3>
+				<p class="order-item__quantity" data-order-item-quantity></p>
+				<p class="order-item__price"><span data-order-item-price></span><span class="order-item__tax">（税込）</span></p>
+			</div>
+		</li>
+	</template>
+	<script type="application/json" data-checkout-products set:html={productJson} />
+</div>
+
+<script>
+	import { getCartStore } from '../lib/cart-browser';
+	import { formatPriceYen } from '../lib/format';
+	import type { ProductDisplayInfo } from '../data/products';
+
+	const root = document.querySelector<HTMLElement>('[data-checkout]');
+	const q = <T extends Element>(selector: string) => root?.querySelector<T>(selector) ?? null;
+	const content = q<HTMLElement>('[data-checkout-content]');
+	const empty = q<HTMLElement>('[data-checkout-empty]');
+	const list = q<HTMLUListElement>('[data-checkout-items]');
+	const template = q<HTMLTemplateElement>('[data-checkout-item-template]');
+	const productData = q<HTMLScriptElement>('[data-checkout-products]');
+	const subtotal = q<HTMLElement>('[data-order-subtotal]');
+	const shipping = q<HTMLElement>('[data-order-shipping]');
+	const total = q<HTMLElement>('[data-order-total]');
+	const tax = q<HTMLElement>('[data-order-tax]');
+
+	if (content && empty && list && template && productData && subtotal && shipping && total && tax) {
+		const products = new Map((JSON.parse(productData.textContent ?? '[]') as ProductDisplayInfo[]).map((p) => [p.id, p]));
+		const store = getCartStore();
+
+		const createItem = (product: ProductDisplayInfo, quantity: number, amount: number): HTMLLIElement | null => {
+			const fragment = template.content.cloneNode(true) as DocumentFragment;
+			const item = fragment.querySelector<HTMLLIElement>('li');
+			const image = fragment.querySelector<HTMLImageElement>('[data-order-item-image]');
+			const name = fragment.querySelector<HTMLElement>('[data-order-item-name]');
+			const count = fragment.querySelector<HTMLElement>('[data-order-item-quantity]');
+			const price = fragment.querySelector<HTMLElement>('[data-order-item-price]');
+			if (!item || !image || !name || !count || !price) return null;
+			image.src = product.image.src;
+			image.width = product.image.width;
+			image.height = product.image.height;
+			image.alt = product.name;
+			name.textContent = product.name;
+			count.textContent = `数量：${quantity}`;
+			price.textContent = formatPriceYen(amount);
+			return item;
+		};
+
+		// 金額はカートと同じ関数（priceCart）の結果をそのまま出す。ここで計算し直さない
+		const render = () => {
+			const totals = store.totals();
+			content.hidden = totals.lines.length === 0;
+			empty.hidden = totals.lines.length > 0;
+			list.replaceChildren(
+				...totals.lines.flatMap((line) => {
+					const product = products.get(line.id);
+					const item = product ? createItem(product, line.quantity, line.amount) : null;
+					return item ? [item] : [];
+				}),
+			);
+			subtotal.textContent = formatPriceYen(totals.subtotal);
+			shipping.textContent = formatPriceYen(totals.shipping);
+			total.textContent = formatPriceYen(totals.total);
+			tax.textContent = formatPriceYen(totals.tax);
+		};
+
+		store.subscribe(render);
+	}
+</script>

@@ -1,0 +1,197 @@
+import { test, expect, type Page } from '@playwright/test';
+
+const CART = '[{"id":"01","quantity":1},{"id":"06","quantity":2}]';
+
+/** カートに入れてから配送先を開く */
+const openWithCart = async (page: Page, value = CART) => {
+	await page.goto('/cart');
+	await page.evaluate((v) => localStorage.setItem('sokuden-cart', v), value);
+	await page.goto('/checkout/shipping');
+	await expect(page.locator('.order-item').first()).toBeVisible();
+};
+
+const fillValid = async (page: Page) => {
+	await page.getByLabel('氏名').fill('速伝 太郎');
+	await page.getByLabel('郵便番号').fill('１００－０００１');
+	await page.getByLabel('都道府県').selectOption('東京都');
+	await page.getByLabel('市区町村').fill('千代田区');
+	await page.getByLabel('番地/建物名').fill('1-2-3 速伝ビル 101');
+	await page.getByLabel('電話番号').fill('090-1234-5678');
+};
+
+test.describe('配送先', () => {
+	test('カートの「購入手続きへ進む」から移り、注文の内容と金額をカートと同じ関数で出す', async ({ page }) => {
+		await page.goto('/cart');
+		await page.evaluate((v) => localStorage.setItem('sokuden-cart', v), CART);
+		await page.reload();
+		await page.getByRole('link', { name: '購入手続きへ進む' }).click();
+		await expect(page).toHaveURL(/\/checkout\/shipping$/);
+		await expect(page).toHaveTitle('配送先 | 速伝promotion（デモ）');
+		const items = page.locator('.order-item');
+		await expect(items).toHaveCount(2);
+		await expect(items.nth(0).getByRole('img')).toHaveAccessibleName('チェーンソー SD466');
+		await expect(items.nth(1).locator('.order-item__quantity')).toHaveText('数量：2');
+		await expect(items.nth(1).locator('.order-item__price')).toHaveText('¥5,960（税込）');
+		const rows = await page.locator('.order-totals dl > div').evaluateAll((divs) =>
+			divs.map((d) => `${d.querySelector('dt')!.textContent}:${d.querySelector('dd')!.textContent}`),
+		);
+		// 2980 × 3 = 8940、送料 0、消費税は 8940 × 10 ÷ 110 = 812.7… → 812
+		expect(rows).toEqual(['小計:¥8,940', '送料:¥0', '合計:¥8,940（税込）', 'うち消費税:¥812']);
+	});
+
+	test('欄：label for・required・autocomplete・inputmode・type。都道府県は 47 件の select', async ({ page }) => {
+		await openWithCart(page);
+		const expected = [
+			['氏名', 'name', 'text', null],
+			['郵便番号', 'postal-code', 'text', 'numeric'],
+			['市区町村', 'address-level2', 'text', null],
+			['番地/建物名', 'address-line1', 'text', null],
+			['電話番号', 'tel', 'tel', 'tel'],
+		] as const;
+		for (const [label, autocomplete, type, inputmode] of expected) {
+			const input = page.getByLabel(label);
+			await expect(input, label).toHaveAttribute('autocomplete', autocomplete);
+			await expect(input, label).toHaveAttribute('type', type);
+			await expect(input, label).toHaveAttribute('required', '');
+			if (inputmode) await expect(input, label).toHaveAttribute('inputmode', inputmode);
+		}
+		const prefecture = page.getByLabel('都道府県');
+		await expect(prefecture).toHaveAttribute('autocomplete', 'address-level1');
+		await expect(prefecture).toHaveAttribute('required', '');
+		await expect(prefecture.locator('option:not([value=""])')).toHaveCount(47);
+		// 電話番号の説明の文は、エラーがなくても aria-describedby でつなぐ
+		await expect(page.getByLabel('電話番号')).toHaveAccessibleDescription('配達時の連絡に使います');
+	});
+
+	test('キーボードだけで入力から送信まで進め、sessionStorage にそろえた形で保存する（localStorage には置かない）', async ({ page }) => {
+		await openWithCart(page);
+		await page.getByLabel('氏名').focus();
+		await page.keyboard.type('速伝 太郎');
+		await page.keyboard.press('Tab');
+		await expect(page.getByLabel('郵便番号')).toBeFocused();
+		await page.keyboard.type('1000001');
+		await page.keyboard.press('Tab');
+		await expect(page.getByLabel('都道府県')).toBeFocused();
+		// 閉じたままの select は ↓ で選べる（北海道から 13 番目が東京都）。
+		// macOS の Chromium は ↓ で一覧を開く作りで、ヘッドレスでは選べないため、そこだけ selectOption にする（CI は Linux）
+		if (process.platform === 'darwin') await page.getByLabel('都道府県').selectOption('東京都');
+		else for (let i = 0; i < 13; i++) await page.keyboard.press('ArrowDown');
+		await expect(page.getByLabel('都道府県')).toHaveValue('東京都');
+		await expect(page.getByLabel('都道府県')).toBeFocused();
+		await page.keyboard.press('Tab');
+		await page.keyboard.type('千代田区');
+		await page.keyboard.press('Tab');
+		await page.keyboard.type('1-2-3');
+		await page.keyboard.press('Tab');
+		await expect(page.getByLabel('電話番号')).toBeFocused();
+		await page.keyboard.type('０３１２３４５６７８');
+		await page.keyboard.press('Tab');
+		await expect(page.getByRole('button', { name: 'お支払いへ進む' })).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(page.locator('.shipping-form__status')).toHaveText('お支払いのページは準備中です');
+		await expect(page).toHaveURL(/\/checkout\/shipping$/); // 移動しない
+		// 欄にもそろえた形を戻す
+		await expect(page.getByLabel('郵便番号')).toHaveValue('100-0001');
+		await expect(page.getByLabel('電話番号')).toHaveValue('0312345678');
+		const saved = await page.evaluate(() => JSON.parse(sessionStorage.getItem('sokuden-shipping') ?? 'null'));
+		expect(saved).toEqual({ name: '速伝 太郎', postalCode: '100-0001', prefecture: '東京都', city: '千代田区', address: '1-2-3', tel: '0312345678' });
+		expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k !== 'sokuden-cart'))).toEqual([]);
+	});
+
+	test('戻ってきたら入力を戻す', async ({ page }) => {
+		await openWithCart(page);
+		await fillValid(page);
+		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
+		await expect(page.locator('.shipping-form__status')).toHaveText('お支払いのページは準備中です');
+		await page.goto('/cart');
+		await page.goBack();
+		await page.reload();
+		await expect(page.getByLabel('氏名')).toHaveValue('速伝 太郎');
+		await expect(page.getByLabel('郵便番号')).toHaveValue('100-0001');
+		await expect(page.getByLabel('都道府県')).toHaveValue('東京都');
+		await expect(page.getByLabel('電話番号')).toHaveValue('09012345678');
+	});
+
+	test('送信した時点でエラーがあれば、欄の下に出して最初のエラーの欄へフォーカス', async ({ page }) => {
+		await openWithCart(page);
+		await page.getByLabel('氏名').fill('速伝 太郎');
+		await page.getByLabel('郵便番号').fill('12345');
+		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
+		const postal = page.getByLabel('郵便番号');
+		await expect(postal).toBeFocused();
+		await expect(postal).toHaveAttribute('aria-invalid', 'true');
+		await expect(postal).toHaveAccessibleDescription('郵便番号は 7 桁の数字で入力してください（例：123-4567）');
+		await expect(page.getByLabel('氏名')).not.toHaveAttribute('aria-invalid');
+		await expect(page.locator('#shipping-prefecture-error')).toHaveText('都道府県を選んでください');
+		await expect(page.locator('#shipping-city-error')).toHaveText('市区町村を入力してください');
+		await expect(page.locator('#shipping-address-error')).toHaveText('番地/建物名を入力してください');
+		// 電話番号：説明の文とエラー文の両方
+		await expect(page.getByLabel('電話番号')).toHaveAccessibleDescription('電話番号を入力してください 配達時の連絡に使います');
+		await expect(page.locator('.shipping-form__status')).toHaveText('');
+		// 直したら、その欄のエラーは消える
+		await postal.fill('123-4567');
+		await expect(page.locator('#shipping-postalCode-error')).toBeHidden();
+		await expect(postal).not.toHaveAttribute('aria-invalid');
+		await expect(postal).toHaveAccessibleDescription('');
+	});
+
+	test('電話番号：「090-1234-5678」「0312345678」「０９０１２３４５６７８」は通り、「12345」「090-1234-567」はエラー', async ({ page }) => {
+		await openWithCart(page);
+		await fillValid(page);
+		const tel = page.getByLabel('電話番号');
+		const submit = page.getByRole('button', { name: 'お支払いへ進む' });
+		const error = page.locator('#shipping-tel-error');
+		for (const [value, saved] of [['090-1234-5678', '09012345678'], ['0312345678', '0312345678'], ['０９０１２３４５６７８', '09012345678']]) {
+			await tel.fill(value);
+			await submit.click();
+			await expect(error, value).toBeHidden();
+			await expect(tel).toHaveValue(saved);
+			expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('sokuden-shipping')!).tel)).toBe(saved);
+		}
+		for (const value of ['12345', '090-1234-567']) {
+			await tel.fill(value);
+			await submit.click();
+			await expect(error, value).toHaveText('電話番号は 0 から始まる 10 桁か 11 桁の数字で入力してください（例：090-1234-5678）');
+			await expect(tel).toBeFocused();
+			await expect(tel).toHaveAttribute('aria-invalid', 'true');
+		}
+	});
+
+	test('郵便番号：「123-4567」「1234567」と全角数字を受け付け、123-4567 にそろえる', async ({ page }) => {
+		await openWithCart(page);
+		await fillValid(page);
+		for (const value of ['123-4567', '1234567', '１２３４５６７', '１２３－４５６７']) {
+			await page.getByLabel('郵便番号').fill(value);
+			await page.getByRole('button', { name: 'お支払いへ進む' }).click();
+			await expect(page.getByLabel('郵便番号'), value).toHaveValue('123-4567');
+		}
+	});
+
+	test('DOM の順は 請求金額 → 配送先 → カゴの中の商品。PC でも Tab の順は配送先の欄の順', async ({ page }) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await openWithCart(page);
+		const headings = await page.locator('.checkout h2').allTextContents();
+		expect(headings).toEqual(['請求金額', '配送先', 'カゴの中の商品']);
+		await page.getByLabel('氏名').focus();
+		const order: string[] = [];
+		for (let i = 0; i < 7; i++) {
+			order.push(await page.evaluate(() => (document.activeElement as HTMLElement).getAttribute('name') ?? document.activeElement!.textContent!.trim()));
+			await page.keyboard.press('Tab');
+		}
+		expect(order).toEqual(['name', 'postalCode', 'prefecture', 'city', 'address', 'tel', 'お支払いへ進む']);
+	});
+
+	test('カートが空のときは「カートに商品がありません」とカートへのリンクだけ', async ({ page }) => {
+		await page.goto('/checkout/shipping');
+		await expect(page.getByText('カートに商品がありません')).toBeVisible();
+		await expect(page.getByRole('link', { name: 'カートを見る' })).toHaveAttribute('href', '/cart');
+		await expect(page.locator('.shipping-form')).toBeHidden();
+		await expect(page.locator('.order-totals')).toBeHidden();
+	});
+
+	test('JavaScript が使えないときは、その旨を文字で出す（配る HTML）', async ({ request }) => {
+		const html = await (await request.get('/checkout/shipping')).text();
+		expect(html).toMatch(/<noscript><p class="checkout__message">配送先を入力するには、ブラウザの JavaScript を有効にしてください<\/p><\/noscript>/);
+		expect(html).toMatch(/<div class="checkout__content" hidden data-checkout-content>/);
+	});
+});
