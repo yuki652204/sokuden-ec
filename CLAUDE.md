@@ -9,7 +9,7 @@ Node は `.nvmrc`（`source ~/.nvm/nvm.sh && nvm use`）。
 - コミットの前に `git config user.email` が noreply のアドレスか確かめる
 - Cloudflare の設定・ドメインには触らない。本番へのデプロイ（`--dry-run` なしの `wrangler deploy`）はしない
 
-## 運用（手順は `docs/operations.md`）
+## 運用（手順は [docs/operations.md](docs/operations.md)）
 
 - プレビューの注文には、架空の個人情報だけを使う（例：山田 太郎、〒100-0001、東京都千代田区千代田1、090-0000-0000）
 - プレビューは Worker Previews（`wrangler.jsonc` の `previews` ブロック）で分ける。`wrangler versions upload` と `env.preview` は使わない
