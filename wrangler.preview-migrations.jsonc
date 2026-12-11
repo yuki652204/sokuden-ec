@@ -1,0 +1,17 @@
+// プレビュー用の D1（wrangler.jsonc の previews の中だけにある DB）にマイグレーションを当てるための設定。
+// Worker Previews のドキュメントの手順（https://developers.cloudflare.com/workers/previews/resources/）どおり、
+// この DB を上の階層に書いた別のファイルを --config で渡す：
+//   npx wrangler d1 migrations apply PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc
+// （d1 migrations apply の --preview は preview_database_id 用で、previews の DB には当たらない）
+{
+	"name": "sokuden-ec",
+	"compatibility_date": "2026-12-01",
+	"d1_databases": [
+		{
+			"binding": "PREVIEW_DB",
+			"database_name": "sokuden-ec-preview",
+			"database_id": "56b0d158-887f-41a9-a179-0a27e5adff0b",
+			"migrations_dir": "migrations"
+		}
+	]
+}

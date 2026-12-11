@@ -286,7 +286,7 @@ test.describe('商品詳細', () => {
 test.describe('拡大・狭い幅', () => {
 	// 200% 拡大（1280px の画面 → 640px）と、400% 拡大に当たる 320px
 	for (const { width, scale } of [{ width: 640, scale: 2 }, { width: 320, scale: 4 }]) {
-		for (const path of ['/', '/styleguide/', '/products/01/', '/cart', '/checkout/shipping', '/this-page-does-not-exist']) {
+		for (const path of ['/', '/styleguide/', '/products/01/', '/cart', '/checkout/shipping', '/checkout/review/', '/this-page-does-not-exist']) {
 			test(`${path}：幅 ${width}px で横スクロールせず、文字がはみ出さない`, async ({ browser }) => {
 				const context = await browser.newContext({ viewport: { width, height: 800 }, deviceScaleFactor: scale });
 				const page = await context.newPage();

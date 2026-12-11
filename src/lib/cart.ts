@@ -4,15 +4,15 @@
  *
  * - 保存するのは商品の id と数量だけ。価格や型番は保存せず、毎回、商品データから出す
  * - 壊れたデータ・ない id・範囲外の数量は捨てる（エラーにしない）
+ * - 送料・消費税の決まりは ./pricing.ts（サーバーと同じ関数）
  */
+import { includedTax, priceOrder } from './pricing.ts';
 
-/** 消費税率（%）。税の計算はここだけを見る */
-export const TAX_RATE_PERCENT = 10;
+export { includedTax };
+
 /** 1 商品の数量の範囲 */
 export const QUANTITY_MIN = 1;
 export const QUANTITY_MAX = 10;
-/** 送料（円・税込）。今は全国一律で無料 */
-export const SHIPPING_FEE_YEN = 0;
 /** localStorage のキー */
 export const CART_STORAGE_KEY = 'sokuden-cart';
 
@@ -128,10 +128,6 @@ export const removeFromCart = (lines: readonly CartLine[], id: string): CartLine
 /** 件数（個数の合計） */
 export const countItems = (lines: readonly CartLine[]): number => lines.reduce((sum, line) => sum + line.quantity, 0);
 
-/** 税込の金額にふくまれる消費税（合計 × 税率 ÷ (100 + 税率) の 1 円未満切り捨て） */
-export const includedTax = (totalYen: number): number =>
-	Math.floor((totalYen * TAX_RATE_PERCENT) / (100 + TAX_RATE_PERCENT));
-
 export type PricedLine = CartLine & { unitPrice: number; amount: number };
 export type CartTotals = {
 	lines: PricedLine[];
@@ -151,9 +147,7 @@ export const priceCart = (lines: readonly CartLine[], catalog: Catalog): CartTot
 		const item = catalog.get(line.id);
 		return item ? [{ ...line, unitPrice: item.price_yen, amount: item.price_yen * line.quantity }] : [];
 	});
-	const subtotal = priced.reduce((sum, line) => sum + line.amount, 0);
-	// カートが空のときは送料も 0
-	const shipping = priced.length > 0 ? SHIPPING_FEE_YEN : 0;
-	const total = subtotal + shipping;
-	return { lines: priced, subtotal, shipping, tax: includedTax(total), total };
+	// 送料・消費税は pricing.ts（カートが空のときは送料も 0）
+	const { subtotal, shipping, total, tax } = priceOrder(priced);
+	return { lines: priced, subtotal, shipping, tax, total };
 };

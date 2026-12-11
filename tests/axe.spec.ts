@@ -9,6 +9,7 @@ const pages = [
 	{ name: '商品詳細', path: '/products/01/' },
 	{ name: 'カート（空）', path: '/cart' },
 	{ name: '配送先（カートが空）', path: '/checkout/shipping' },
+	{ name: 'ご注文内容の確認（注文が見つからない）', path: '/checkout/review/' },
 	{ name: '404', path: '/this-page-does-not-exist' },
 ];
 const widths = [375, 1440];
@@ -61,9 +62,10 @@ for (const width of [375, 1440]) {
 	});
 }
 
-// 配送先：商品あり、入力のエラー、送信した後
+// 配送先：商品あり、入力のエラー、送信できなかった後（サーバーの返事は page.route で決める）
 for (const width of [375, 1440]) {
-	test(`axe: 配送先（${width}px、商品あり・入力のエラー・送信した後）`, async ({ page }) => {
+	test(`axe: 配送先（${width}px、商品あり・入力のエラー・送信できなかった後）`, async ({ page }) => {
+		await page.route('**/api/orders', (route) => route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"internal"}' }));
 		await page.setViewportSize({ width, height: 900 });
 		await page.goto('/cart');
 		await page.evaluate(() => localStorage.setItem('sokuden-cart', '[{"id":"01","quantity":1},{"id":"06","quantity":1}]'));
@@ -82,9 +84,9 @@ for (const width of [375, 1440]) {
 		await page.getByLabel('番地/建物名').fill('1-2-3');
 		await page.getByLabel('電話番号').fill('09012345678');
 		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
-		await expect(page.getByRole('status')).toHaveText('お支払いのページは準備中です');
+		await expect(page.getByRole('status')).toHaveText('送信できませんでした。時間をおいてもう一度お試しください');
 		results = await axe(page).analyze();
-		expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`), '送信した後').toEqual([]);
+		expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`), '送信できなかった後').toEqual([]);
 	});
 }
 

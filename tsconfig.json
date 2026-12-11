@@ -1,5 +1,6 @@
 {
   "extends": "astro/tsconfigs/strict",
   "include": [".astro/types.d.ts", "**/*"],
-  "exclude": ["dist"]
+  // Worker とそのテストは Workers の型（worker/tsconfig.json）で検査する（画面の DOM の型とぶつかるため）
+  "exclude": ["dist", "worker", "tests/worker"]
 }

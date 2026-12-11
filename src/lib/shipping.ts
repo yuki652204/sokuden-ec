@@ -138,7 +138,7 @@ export const parseShipping = (stored: string | null): ShippingAddress | null => 
 };
 
 /** sessionStorage と同じ形（テストでは偽物を渡す） */
-export type ShippingStorage = Pick<Storage, 'getItem' | 'setItem'>;
+export type ShippingStorage = { getItem(key: string): string | null; setItem(key: string, value: string): void };
 
 /** 保存した入力を読む。storage が使えない・読むと例外のときも null で返す（止めない） */
 export const loadShipping = (storage: ShippingStorage | null): ShippingAddress | null => {

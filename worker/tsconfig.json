@@ -1,0 +1,19 @@
+{
+  // Worker（worker/）とそのテスト（tests/worker/）の型の検査。npm run check から tsc -p worker で動かす
+  // 型は npx wrangler types worker/worker-configuration.d.ts --strict-vars=false で作る
+  "compilerOptions": {
+    "target": "es2024",
+    "module": "es2022",
+    "moduleResolution": "bundler",
+    "lib": ["es2024"],
+    "types": ["@cloudflare/vitest-plugin/types"],
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "allowImportingTsExtensions": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true
+  },
+  "include": ["./**/*.ts", "../tests/worker/**/*.ts"]
+}

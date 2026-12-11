@@ -1,0 +1,144 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+// ご注文内容の確認（/checkout/review/）。カンプなし。配送先のページ（SP）の幅・文字・色のトークンだけで組んだ 1 列の画面
+.order-review {
+	max-width: $checkout-content-max-width-sp + $gutter-home-sp * 2;
+	margin: 0 auto;
+	padding: $checkout-form-title-top-sp $gutter-home-sp $cart-bottom-sp;
+	color: $color-text;
+
+	@include lg {
+		padding-top: $checkout-form-title-top-lg;
+		padding-bottom: $cart-bottom-pc;
+	}
+
+	&__title {
+		margin: 0;
+		color: $color-text-strong;
+		font-size: $font-size-checkout-title-sp;
+		font-weight: $font-weight-bold;
+		line-height: $line-height-none;
+
+		@include lg {
+			font-size: $font-size-checkout-title-pc;
+		}
+	}
+
+	&__message {
+		margin: $cart-empty-button-top 0 0;
+		font-size: $font-size-cart-summary;
+		line-height: $line-height-body;
+	}
+
+	&__not-found[hidden],
+	&__content[hidden],
+	&__list[hidden],
+	&__note[hidden],
+	&__message[hidden] {
+		display: none;
+	}
+
+	&__cart-link {
+		width: 100%;
+		margin-top: $cart-empty-button-top;
+	}
+
+	&__section {
+		margin-top: $checkout-items-title-top-sp;
+		padding-top: $cart-summary-total-top;
+		border-top: $border-width solid $color-cart-separator;
+	}
+
+	&__heading {
+		margin: 0;
+		color: $color-text-strong;
+		font-size: $font-size-cart-summary-strong;
+		font-weight: $font-weight-bold;
+		line-height: $line-height-none;
+	}
+
+	&__items {
+		margin: 0;
+		padding: 0;
+		list-style: none;
+	}
+
+	&__item {
+		margin-top: $cart-summary-row-top;
+
+		& + & {
+			padding-top: $cart-summary-total-top;
+			border-top: $border-width solid $color-cart-separator;
+		}
+	}
+
+	&__item-name {
+		margin: 0;
+		color: $color-text-strong;
+		font-size: $font-size-cart-summary;
+		font-weight: $font-weight-bold;
+		line-height: $line-height-body;
+	}
+
+	&__list {
+		margin: 0;
+	}
+
+	// 名前は左、値は右（請求金額と同じ並び）
+	&__row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		column-gap: $space-unit * 2;
+		margin-top: $cart-summary-row-gap;
+		font-size: $font-size-cart-summary;
+		line-height: $line-height-body;
+
+		&--total {
+			font-size: $font-size-cart-summary-strong;
+			font-weight: $font-weight-bold;
+		}
+
+		// お届け先：名前の下に値（長い住所が折り返しても読みやすいように）
+		&--stack {
+			display: block;
+		}
+	}
+
+	&__term {
+		color: $color-checkout-label;
+		font-weight: inherit;
+	}
+
+	&__row--total &__term {
+		color: $color-text-strong;
+	}
+
+	&__value {
+		margin: 0;
+		overflow-wrap: anywhere;
+	}
+
+	&__row:not(&__row--stack) &__value {
+		margin-left: auto;
+		text-align: right;
+	}
+
+	&__note {
+		margin: $checkout-hint-top 0 0;
+		color: $color-checkout-label;
+		font-size: $font-size-checkout-hint;
+		line-height: $line-height-body;
+		text-align: right;
+	}
+
+	&__payment {
+		margin-top: $checkout-button-top-sp;
+
+		@include lg {
+			margin-top: $checkout-button-top-lg;
+		}
+	}
+}
