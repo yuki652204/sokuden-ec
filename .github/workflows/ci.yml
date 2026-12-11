@@ -1,4 +1,4 @@
-# PR のたびに、ビルド・型の検査・SCSS の検査・単体テスト・アクセシビリティの検査を動かす
+# PR のたびに、ビルド・型の検査・SCSS の検査・単体テスト・Worker のテスト・アクセシビリティの検査を動かす
 name: CI
 
 on:
@@ -40,6 +40,10 @@ jobs:
 
       - name: 単体テスト（src/lib/cart.ts など）
         run: npm run test:unit
+
+      # Workers のランタイム（Miniflare）の中で、ローカルの D1 に migrations/ を当てて動かす。本物の Cloudflare には触らない
+      - name: Worker のテスト（POST /api/orders・GET /api/orders/:id・7 日で削除）
+        run: npm run test:worker
 
       - name: 検査用のブラウザを入れる
         run: npx playwright install --with-deps chromium

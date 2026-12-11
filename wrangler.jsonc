@@ -19,10 +19,29 @@
 	"workers_dev": false,
 	// 版ごと・Preview ごとの URL（*.workers.dev）を出す
 	"preview_urls": true,
-	// ログ（Workers Logs）を残す。リクエストの本文やヘッダーは出さない
+	// ログ（Workers Logs）を残す。リクエストの本文やヘッダー・個人情報は出さない
 	"observability": { "enabled": true },
-	// 本番の変数
+	// 本番の変数（秘密の値 ORDER_COOKIE_SECRET はダッシュボードで設定済み。ローカルは .dev.vars）
 	"vars": { "ENVIRONMENT": "production" },
+	// 本番の注文の DB
+	"d1_databases": [
+		{
+			"binding": "DB",
+			"database_name": "sokuden-ec",
+			"database_id": "19934073-1a1d-49b3-9d59-3fd76e01fa91",
+			"migrations_dir": "migrations"
+		}
+	],
+	// POST /api/orders の回数制限（IP ごとに 1 分 10 回）。namespace_id はアカウントの中で重ならない数
+	"ratelimits": [
+		{
+			"name": "ORDER_LIMITER",
+			"namespace_id": "6101",
+			"simple": { "limit": 10, "period": 60 }
+		}
+	],
+	// 1 時間ごとに、作成から 7 日を過ぎた注文の個人情報を消す（本番だけ。previews には書かない）
+	"triggers": { "crons": ["0 * * * *"] },
 	// 独自ドメインでの公開先
 	"routes": [
 		{
@@ -30,8 +49,25 @@
 			"custom_domain": true
 		}
 	],
-	// PR ごとの Worker Previews（npx wrangler preview）。D1 は次の PR で足す
+	// PR ごとの Worker Previews（npx wrangler preview）。上の階層の設定は引き継がないので、使うものはここに書く
 	"previews": {
-		"vars": { "ENVIRONMENT": "preview" }
+		"vars": { "ENVIRONMENT": "preview" },
+		// プレビュー用の DB（本番の DB には触らない）。マイグレーションは wrangler.preview-migrations.jsonc で当てる
+		"d1_databases": [
+			{
+				"binding": "DB",
+				"database_name": "sokuden-ec-preview",
+				"database_id": "56b0d158-887f-41a9-a179-0a27e5adff0b",
+				"migrations_dir": "migrations"
+			}
+		],
+		// 本番と回数を分けるため、namespace_id を変える
+		"ratelimits": [
+			{
+				"name": "ORDER_LIMITER",
+				"namespace_id": "6102",
+				"simple": { "limit": 10, "period": 60 }
+			}
+		]
 	}
 }

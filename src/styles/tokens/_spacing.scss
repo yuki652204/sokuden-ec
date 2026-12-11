@@ -246,7 +246,7 @@ $cart-item-next-sp: 20px; // 区切り線の下から次の商品の画像の上
 $cart-item-next-pc: 40px; // 同（200）
 $cart-summary-top-sp: 40px; // SP：商品の枠の下から「請求金額」の行の上端まで
 $cart-summary-row-top: 23px; // 「請求金額」の行の下から小計の行の上端まで（ベースライン 39）
-$cart-summary-row-gap: 19px; // 小計の行の下から消費税の行の上端まで（ベースライン 75）
+$cart-summary-row-gap: 19px; // 行の下から次の行の上端まで（カンプの小計→消費税。送料の行も同じ間隔）
 $cart-summary-line-top: 20px; // 消費税の行の下から区切り線まで（y 97）
 $cart-summary-total-top: 17px; // 区切り線の下から合計の行の上端まで（ベースライン 132）
 $cart-summary-button-top: 32px; // 合計の行の下から「購入手続きへ進む」まで

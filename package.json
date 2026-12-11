@@ -10,10 +10,12 @@
     "build": "astro build",
     "preview": "astro preview",
     "astro": "astro",
-    "check": "astro check",
+    "check": "astro check && tsc -p worker",
     "test:a11y": "playwright test",
     "lint": "stylelint \"src/**/*.scss\"",
-    "test:unit": "node --test \"tests/unit/**/*.test.ts\""
+    "test:unit": "node --test \"tests/unit/**/*.test.ts\"",
+    "test:worker": "vitest run",
+    "types:worker": "wrangler types worker/worker-configuration.d.ts --strict-vars=false"
   },
   "dependencies": {
     "@fontsource-variable/noto-sans-jp": "^5.3.2",
@@ -24,11 +26,13 @@
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
     "@axe-core/playwright": "^4.14.1",
+    "@cloudflare/vitest-plugin": "1.11.3",
     "@playwright/test": "^1.65.2",
     "postcss-scss": "^4.0.9",
     "sass": "^1.109.0",
     "stylelint": "^18.2.0",
     "typescript": "^6.0.3",
+    "vitest": "4.1.12",
     "wrangler": "4.172.1"
   }
 }

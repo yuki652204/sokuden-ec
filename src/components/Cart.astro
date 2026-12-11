@@ -60,7 +60,7 @@ const productJson = productDisplayJson();
 
 <script>
 	import { getCartStore } from '../lib/cart-browser';
-	import { formatPriceYen } from '../lib/format';
+	import { formatPriceYen, formatShippingFeeYen } from '../lib/format';
 	import { bindQuantityField, type QuantityFieldControl } from '../lib/quantity-field';
 
 	type ProductInfo = { id: string; model: string; name: string; path: string; image: { src: string; width: number; height: number } };
@@ -76,11 +76,12 @@ const productJson = productDisplayJson();
 	const empty = q<HTMLElement>('[data-cart-empty]');
 	const template = q<HTMLTemplateElement>('[data-cart-item-template]');
 	const subtotal = q<HTMLElement>('[data-cart-subtotal]');
+	const shipping = q<HTMLElement>('[data-cart-shipping]');
 	const tax = q<HTMLElement>('[data-cart-tax]');
 	const total = q<HTMLElement>('[data-cart-total]');
 	const productData = q<HTMLScriptElement>('[data-cart-products]');
 
-	if (title && status && notice && content && list && empty && template && subtotal && tax && total && productData) {
+	if (title && status && notice && content && list && empty && template && subtotal && shipping && tax && total && productData) {
 		const products = new Map((JSON.parse(productData.textContent ?? '[]') as ProductInfo[]).map((p) => [p.id, p]));
 		const store = getCartStore();
 		const rows = new Map<string, Row>();
@@ -151,7 +152,7 @@ const productJson = productDisplayJson();
 		};
 
 		const render = () => {
-			const { lines, subtotal: sub, tax: included, total: sum } = store.totals();
+			const { lines, subtotal: sub, shipping: fee, tax: included, total: sum } = store.totals();
 			notice.hidden = store.persistent;
 			content.hidden = lines.length === 0;
 			empty.hidden = lines.length > 0;
@@ -180,6 +181,7 @@ const productJson = productDisplayJson();
 				if (document.activeElement !== input && input.getAttribute('aria-invalid') !== 'true') input.value = String(line.quantity);
 			}
 			subtotal.textContent = formatPriceYen(sub);
+			shipping.textContent = formatShippingFeeYen(fee);
 			tax.textContent = formatPriceYen(included);
 			total.textContent = formatPriceYen(sum);
 		};

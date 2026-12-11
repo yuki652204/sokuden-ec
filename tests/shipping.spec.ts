@@ -1,5 +1,9 @@
 import { test, expect, type Page } from '@playwright/test';
 import { expectPlaceholderContrast, expectTargetSize } from './helpers/a11y';
+import { ORDER_ID, mockCreateOrder } from './helpers/orders';
+
+const SUBMIT_ERROR = '送信できませんでした。時間をおいてもう一度お試しください';
+const REVIEW_URL = new RegExp(`/checkout/review/\\?id=${ORDER_ID}$`);
 
 const CART = '[{"id":"01","quantity":1},{"id":"06","quantity":2}]';
 
@@ -36,8 +40,8 @@ test.describe('配送先', () => {
 		const rows = await page.locator('.order-totals dl > div').evaluateAll((divs) =>
 			divs.map((d) => `${d.querySelector('dt')!.textContent}:${d.querySelector('dd')!.textContent}`),
 		);
-		// 2980 × 3 = 8940、送料 0、消費税は 8940 × 10 ÷ 110 = 812.7… → 812
-		expect(rows).toEqual(['小計:¥8,940', '送料:¥0', '合計:¥8,940（税込）', 'うち消費税:¥812']);
+		// 2980 × 3 = 8940（10,000 円未満なので送料 800）、消費税は (8940 + 800) × 10 ÷ 110 = 885.4… → 885（src/lib/pricing.ts）
+		expect(rows).toEqual(['小計:¥8,940', '送料:¥800', '合計:¥9,740（税込）', 'うち消費税:¥885']);
 	});
 
 	test('欄：label for・required・autocomplete・inputmode・type。都道府県は 47 件の select', async ({ page }) => {
@@ -64,7 +68,8 @@ test.describe('配送先', () => {
 		await expect(page.getByLabel('電話番号')).toHaveAccessibleDescription('配達時の連絡に使います');
 	});
 
-	test('キーボードだけで入力から送信まで進め、sessionStorage にそろえた形で保存する（localStorage には置かない）', async ({ page }) => {
+	test('キーボードだけで入力から送信まで進め、POST /api/orders に送って確認ページへ移る。入力は sessionStorage にそろえた形で保存する', async ({ page }) => {
+		const requests = await mockCreateOrder(page, { status: 201, body: { orderId: ORDER_ID } });
 		await openWithCart(page);
 		await page.getByLabel('氏名').focus();
 		await page.keyboard.type('速伝 太郎');
@@ -89,22 +94,29 @@ test.describe('配送先', () => {
 		await page.keyboard.press('Tab');
 		await expect(page.getByRole('button', { name: 'お支払いへ進む' })).toBeFocused();
 		await page.keyboard.press('Enter');
-		await expect(page.locator('.shipping-form__status')).toHaveText('お支払いのページは準備中です');
-		await expect(page).toHaveURL(/\/checkout\/shipping$/); // 移動しない
-		// 欄にもそろえた形を戻す
-		await expect(page.getByLabel('郵便番号')).toHaveValue('100-0001');
-		await expect(page.getByLabel('電話番号')).toHaveValue('0312345678');
+		await expect(page).toHaveURL(REVIEW_URL);
+		// 送った本文：カートの商品と、そろえた配送先だけ（金額は送らない）。Idempotency-Key は UUID
+		expect(requests).toHaveLength(1);
+		expect(requests[0].method()).toBe('POST');
+		expect(requests[0].headers()['content-type']).toBe('application/json');
+		expect(requests[0].headers()['idempotency-key']).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+		expect(requests[0].postDataJSON()).toEqual({
+			items: [{ productId: '01', quantity: 1 }, { productId: '06', quantity: 2 }],
+			shipping: { name: '速伝 太郎', postalCode: '100-0001', prefecture: '東京都', city: '千代田区', address: '1-2-3', tel: '0312345678' },
+		});
+		// 成功したら Idempotency-Key は消す
+		expect(await page.evaluate(() => sessionStorage.getItem('sokuden-order-idempotency-key'))).toBeNull();
 		const saved = await page.evaluate(() => JSON.parse(sessionStorage.getItem('sokuden-shipping') ?? 'null'));
 		expect(saved).toEqual({ name: '速伝 太郎', postalCode: '100-0001', prefecture: '東京都', city: '千代田区', address: '1-2-3', tel: '0312345678' });
 		expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => k !== 'sokuden-cart'))).toEqual([]);
 	});
 
 	test('戻ってきたら入力を戻す', async ({ page }) => {
+		await mockCreateOrder(page, { status: 201, body: { orderId: ORDER_ID } });
 		await openWithCart(page);
 		await fillValid(page);
 		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
-		await expect(page.locator('.shipping-form__status')).toHaveText('お支払いのページは準備中です');
-		await page.goto('/cart');
+		await expect(page).toHaveURL(REVIEW_URL);
 		await page.goBack();
 		await page.reload();
 		await expect(page.getByLabel('氏名')).toHaveValue('速伝 太郎');
@@ -188,12 +200,14 @@ test.describe('配送先', () => {
 		});
 		const name = '<script>alert(1)</script>';
 		const address = '<img src=x onerror=alert(2)>';
+		const requests = await mockCreateOrder(page, { status: 500, body: { error: 'internal' } });
 		await openWithCart(page);
 		await fillValid(page);
 		await page.getByLabel('氏名').fill(name);
 		await page.getByLabel('番地/建物名').fill(address);
 		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
-		await expect(page.locator('.shipping-form__status')).toHaveText('お支払いのページは準備中です');
+		await expect(page.locator('.shipping-form__status')).toHaveText(SUBMIT_ERROR);
+		expect(requests[0].postDataJSON().shipping.name).toBe(name); // 文字のまま送る
 		const stored = await page.evaluate(() => JSON.parse(sessionStorage.getItem('sokuden-shipping') ?? '{}'));
 		expect(stored.name).toBe(name);
 		expect(stored.address).toBe(address);
@@ -207,6 +221,8 @@ test.describe('配送先', () => {
 	});
 
 	test('電話番号：「090-1234-5678」「0312345678」「０９０１２３４５６７８」は通り、「12345」「090-1234-567」はエラー', async ({ page }) => {
+		// 画面の検査が通ったら送る。ここではサーバーが失敗を返すことにして、同じ画面で続ける
+		await mockCreateOrder(page, { status: 500, body: { error: 'internal' } });
 		await openWithCart(page);
 		await fillValid(page);
 		const tel = page.getByLabel('電話番号');
@@ -229,6 +245,7 @@ test.describe('配送先', () => {
 	});
 
 	test('郵便番号：「123-4567」「1234567」と全角数字を受け付け、123-4567 にそろえる', async ({ page }) => {
+		await mockCreateOrder(page, { status: 500, body: { error: 'internal' } });
 		await openWithCart(page);
 		await fillValid(page);
 		for (const value of ['123-4567', '1234567', '１２３４５６７', '１２３－４５６７']) {
@@ -252,7 +269,8 @@ test.describe('配送先', () => {
 		expect(order).toEqual(['name', 'postalCode', 'prefecture', 'city', 'address', 'tel', 'お支払いへ進む']);
 	});
 
-	test('sessionStorage が使えないとき（読むと例外）も、入力して送信でき、その旨を文字で出す', async ({ page }) => {
+	test('sessionStorage が使えないとき（読むと例外）も、入力して送信でき、確認ページへ移る', async ({ page }) => {
+		const requests = await mockCreateOrder(page, { status: 201, body: { orderId: ORDER_ID } });
 		const errors: string[] = [];
 		page.on('pageerror', (e) => errors.push(e.message));
 		await page.addInitScript(() => {
@@ -265,12 +283,13 @@ test.describe('配送先', () => {
 		await openWithCart(page);
 		await fillValid(page);
 		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
-		await expect(page.locator('.shipping-form__status')).toHaveText('お支払いのページは準備中です。ブラウザに保存できないため、入力はこの画面の間だけ残ります');
-		await expect(page.getByLabel('郵便番号')).toHaveValue('100-0001');
+		await expect(page).toHaveURL(REVIEW_URL);
+		expect(requests[0].headers()['idempotency-key']).toMatch(/^[0-9a-f-]{36}$/); // キーはこの画面の間だけ持つ
 		expect(errors).toEqual([]);
 	});
 
 	test('sessionStorage に書けないとき（getItem・setItem が例外）も、止まらずに送信できる', async ({ page }) => {
+		const requests = await mockCreateOrder(page, { status: 500, body: { error: 'internal' } });
 		const errors: string[] = [];
 		page.on('pageerror', (e) => errors.push(e.message));
 		await page.addInitScript(() => {
@@ -287,12 +306,76 @@ test.describe('配送先', () => {
 		await openWithCart(page);
 		await fillValid(page);
 		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
-		await expect(page.locator('.shipping-form__status')).toHaveText('お支払いのページは準備中です。ブラウザに保存できないため、入力はこの画面の間だけ残ります');
+		await expect(page.locator('.shipping-form__status')).toHaveText(SUBMIT_ERROR);
+		expect(requests).toHaveLength(1);
 		// 例外のあとも、直して送り直せる
 		await page.getByLabel('電話番号').fill('12345');
 		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
 		await expect(page.locator('#shipping-tel-error')).toBeVisible();
 		expect(errors).toEqual([]);
+	});
+
+	test('送っている間はボタンを押せず、もう一度押しても送らない', async ({ page }) => {
+		const requests = await mockCreateOrder(page, { status: 201, body: { orderId: ORDER_ID }, delayMs: 800 });
+		await openWithCart(page);
+		await fillValid(page);
+		const submit = page.getByRole('button', { name: 'お支払いへ進む' });
+		await submit.click();
+		await expect(submit).toBeDisabled();
+		await expect(page.locator('[data-shipping-form]')).toHaveAttribute('aria-busy', 'true');
+		// Enter でも送らない（フォームの送信を 2 回目は無視する）
+		await page.locator('[data-shipping-form]').evaluate((form: HTMLFormElement) => form.requestSubmit());
+		await expect(page).toHaveURL(REVIEW_URL);
+		expect(requests).toHaveLength(1);
+	});
+
+	test('Idempotency-Key は送る前に 1 回だけ作り、失敗して送り直すときは同じキー。422 のときは次に新しいキー', async ({ page }) => {
+		const requests = await mockCreateOrder(page, (_request, count) =>
+			count === 1 ? { status: 500, body: { error: 'internal' } } : count === 2 ? { status: 422, body: { error: 'idempotency_key_reused' } } : { status: 201, body: { orderId: ORDER_ID } },
+		);
+		await openWithCart(page);
+		await fillValid(page);
+		const submit = page.getByRole('button', { name: 'お支払いへ進む' });
+		const status = page.locator('.shipping-form__status');
+		await submit.click();
+		await expect(status).toHaveText(SUBMIT_ERROR);
+		const firstKey = requests[0].headers()['idempotency-key'];
+		expect(await page.evaluate(() => sessionStorage.getItem('sokuden-order-idempotency-key'))).toBe(firstKey);
+		await submit.click();
+		await expect.poll(() => requests.length).toBe(2);
+		await expect(status).toHaveText(SUBMIT_ERROR);
+		expect(requests[1].headers()['idempotency-key']).toBe(firstKey); // 送れたか分からないときは同じキー
+		await submit.click();
+		await expect(page).toHaveURL(REVIEW_URL);
+		expect(requests[2].headers()['idempotency-key']).not.toBe(firstKey); // 422 のあとは新しいキー
+	});
+
+	test('400：サーバーの fields を欄のエラーに出して最初の欄へ。欄にないエラー（商品）と 500・通信の失敗は「送信できませんでした…」を読み上げる', async ({ page }) => {
+		let reply = { status: 400, body: { error: 'validation', fields: { tel: '電話番号は 0 から始まる 10 桁か 11 桁の数字で入力してください（例：090-1234-5678）' } } as unknown };
+		await mockCreateOrder(page, () => reply as { status: number; body: unknown });
+		await openWithCart(page);
+		await fillValid(page);
+		const submit = page.getByRole('button', { name: 'お支払いへ進む' });
+		const status = page.getByRole('status');
+		await submit.click();
+		const tel = page.getByLabel('電話番号');
+		await expect(tel).toBeFocused();
+		await expect(tel).toHaveAttribute('aria-invalid', 'true');
+		await expect(tel).toHaveAccessibleDescription('電話番号は 0 から始まる 10 桁か 11 桁の数字で入力してください（例：090-1234-5678） 配達時の連絡に使います');
+		await expect(submit).toBeEnabled();
+		for (const next of [{ status: 400, body: { error: 'validation', fields: { items: '注文できない商品が含まれています' } } }, { status: 500, body: { error: 'internal' } }, { status: 429, body: { error: 'rate_limited' } }]) {
+			reply = next;
+			await status.evaluate((el) => (el.textContent = ''));
+			await submit.click();
+			await expect(status, String(next.status)).toHaveText(SUBMIT_ERROR);
+		}
+		// つながらないとき
+		await page.unroute('**/api/orders');
+		await page.route('**/api/orders', (route) => route.abort('internetdisconnected'));
+		await status.evaluate((el) => (el.textContent = ''));
+		await submit.click();
+		await expect(status).toHaveText(SUBMIT_ERROR);
+		await expect(page).toHaveURL(/\/checkout\/shipping$/);
 	});
 
 	for (const width of [375, 1440]) {

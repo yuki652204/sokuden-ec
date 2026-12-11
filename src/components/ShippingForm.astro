@@ -74,7 +74,9 @@ const inputId = (field: ShippingField) => `shipping-${field}`;
 </section>
 
 <script>
-	import { CHECKOUT_PATHS, PAYMENT_NOT_READY_MESSAGE } from '../lib/checkout';
+	import { ORDER_SUBMIT_ERROR_MESSAGE, reviewPath } from '../lib/checkout';
+	import { getCartStore } from '../lib/cart-browser';
+	import { clearIdempotencyKey, ensureIdempotencyKey, interpretOrderResponse, orderRequestBody } from '../lib/order-submit';
 	import { SHIPPING_FIELDS, loadShipping, submitShipping, validateShipping, type ShippingField } from '../lib/shipping';
 
 	type Control = HTMLInputElement | HTMLSelectElement;
@@ -82,6 +84,7 @@ const inputId = (field: ShippingField) => `shipping-${field}`;
 
 	const form = document.querySelector<HTMLFormElement>('[data-shipping-form]');
 	const status = form?.querySelector<HTMLElement>('[data-shipping-status]');
+	const submitButton = form?.querySelector<HTMLButtonElement>('button[type="submit"]');
 	const parts = new Map<ShippingField, FieldParts>();
 	for (const field of SHIPPING_FIELDS) {
 		const root = form?.querySelector<HTMLElement>(`[data-shipping-field="${field}"]`);
@@ -99,7 +102,7 @@ const inputId = (field: ShippingField) => `shipping-${field}`;
 		}
 	};
 
-	if (form && status && parts.size === SHIPPING_FIELDS.length) {
+	if (form && status && submitButton && parts.size === SHIPPING_FIELDS.length) {
 		const storage = openStorage();
 
 		/** エラー文を出す・消す。説明の文（電話番号）とエラー文の両方を aria-describedby でつなぐ */
@@ -140,27 +143,67 @@ const inputId = (field: ShippingField) => `shipping-${field}`;
 			control.addEventListener('change', () => recheck(true));
 		}
 
+		/** 欄のエラーを出し、最初のエラーの欄へ（読み上げではラベル・エラー文・説明の文が読まれる） */
+		const showErrors = (errors: Partial<Record<ShippingField, string>>) => {
+			for (const field of SHIPPING_FIELDS) showError(field, errors[field]);
+			status.textContent = '';
+			const first = SHIPPING_FIELDS.find((field) => errors[field]);
+			if (first) parts.get(first)!.control.focus();
+		};
+
+		// sessionStorage が使えないときは、Idempotency-Key をこの画面の間だけ持つ
+		const keyFallback: { key: string | null } = { key: null };
+		let sending = false;
+
+		/** 注文を送る。成功したら確認ページへ移る */
+		const sendOrder = async (shipping: Parameters<typeof orderRequestBody>[1]) => {
+			sending = true;
+			submitButton.disabled = true;
+			form.setAttribute('aria-busy', 'true');
+			try {
+				const key = ensureIdempotencyKey(storage, keyFallback);
+				const response = await fetch('/api/orders', {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
+					body: JSON.stringify(orderRequestBody(getCartStore().lines(), shipping)),
+				});
+				const body: unknown = await response.json().catch(() => null);
+				const outcome = interpretOrderResponse(response.status, body);
+				if (outcome.kind === 'created') {
+					clearIdempotencyKey(storage, keyFallback);
+					window.location.assign(reviewPath(outcome.orderId));
+					return; // 移るまでボタンは押せないまま
+				}
+				if (outcome.kind === 'fields') showErrors(outcome.fields);
+				else {
+					if (outcome.resetKey) clearIdempotencyKey(storage, keyFallback);
+					say(ORDER_SUBMIT_ERROR_MESSAGE);
+				}
+			} catch {
+				// つながらなかったとき。キーは残し、次も同じキーで送る（二重の注文を作らない）
+				say(ORDER_SUBMIT_ERROR_MESSAGE);
+			}
+			sending = false;
+			submitButton.disabled = false;
+			form.removeAttribute('aria-busy');
+		};
+
 		form.addEventListener('submit', (event) => {
 			event.preventDefault();
+			// 送っている間は、もう一度押されても送らない
+			if (sending) return;
 			// 検査が通ったときだけ保存する（エラーのときは sessionStorage に触らない）
 			const result = submitShipping(values(), storage);
 			if (!result.ok) {
-				for (const field of SHIPPING_FIELDS) showError(field, result.errors[field]);
-				status.textContent = '';
-				// 最初のエラーの欄へ（読み上げではラベル・エラー文・説明の文が読まれる）
-				const first = SHIPPING_FIELDS.find((field) => result.errors[field]);
-				if (first) parts.get(first)!.control.focus();
+				showErrors(result.errors);
 				return;
 			}
 			for (const field of SHIPPING_FIELDS) {
 				showError(field, undefined);
 				parts.get(field)!.control.value = result.value[field]; // そろえた形（123-4567・数字だけの電話番号）
 			}
-			if (CHECKOUT_PATHS.payment) {
-				window.location.assign(CHECKOUT_PATHS.payment);
-				return;
-			}
-			say(result.saved ? PAYMENT_NOT_READY_MESSAGE : `${PAYMENT_NOT_READY_MESSAGE}。ブラウザに保存できないため、入力はこの画面の間だけ残ります`);
+			status.textContent = '';
+			void sendOrder(result.value);
 		});
 	}
 </script>

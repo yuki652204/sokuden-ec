@@ -1,0 +1,171 @@
+---
+import '../styles/components/_order-review.scss';
+import Button from './Button.astro';
+import { CHECKOUT_PATHS } from '../lib/checkout';
+
+/*
+	ご注文内容の確認（/checkout/review/?id=<注文ID>）。カンプはなく、配送先のページの部品とトークンだけで組んだ仮の画面。
+	中身は GET /api/orders/:id（サーバーに保存した注文）の返事を、script が textContent で入れる。
+*/
+---
+
+<div class="order-review" data-order-review>
+	<h1 class="order-review__title">ご注文内容の確認</h1>
+	<noscript>
+		<p class="order-review__message">ご注文内容を表示するには、ブラウザの JavaScript を有効にしてください</p>
+	</noscript>
+	<p class="order-review__message" data-review-loading>ご注文内容を読み込んでいます</p>
+
+	<div class="order-review__not-found" data-review-not-found hidden>
+		<p class="order-review__message">ご注文が見つかりませんでした</p>
+		<Button href={CHECKOUT_PATHS.cart} variant="outline" size="lg" class="order-review__cart-link">カートを見る</Button>
+	</div>
+
+	<div class="order-review__content" data-review-content hidden>
+		<section class="order-review__section" aria-labelledby="order-review-items-title">
+			<h2 class="order-review__heading" id="order-review-items-title">ご注文の商品</h2>
+			<ul class="order-review__items" data-review-items></ul>
+			<template data-review-item-template>
+				<li class="order-review__item">
+					<h3 class="order-review__item-name" data-review-item-name></h3>
+					<dl class="order-review__list">
+						<div class="order-review__row">
+							<dt class="order-review__term">数量</dt>
+							<dd class="order-review__value" data-review-item-quantity></dd>
+						</div>
+						<div class="order-review__row">
+							<dt class="order-review__term">単価</dt>
+							<dd class="order-review__value" data-review-item-unit-price></dd>
+						</div>
+						<div class="order-review__row">
+							<dt class="order-review__term">小計</dt>
+							<dd class="order-review__value" data-review-item-amount></dd>
+						</div>
+					</dl>
+				</li>
+			</template>
+		</section>
+
+		<section class="order-review__section" aria-labelledby="order-review-amounts-title">
+			<h2 class="order-review__heading" id="order-review-amounts-title">お支払い金額</h2>
+			<dl class="order-review__list">
+				<div class="order-review__row">
+					<dt class="order-review__term">商品の合計</dt>
+					<dd class="order-review__value" data-review-subtotal></dd>
+				</div>
+				<div class="order-review__row">
+					<dt class="order-review__term">送料</dt>
+					<dd class="order-review__value" data-review-shipping></dd>
+				</div>
+				<div class="order-review__row order-review__row--total">
+					<dt class="order-review__term">合計</dt>
+					<dd class="order-review__value" data-review-total></dd>
+				</div>
+			</dl>
+			<p class="order-review__note" data-review-tax></p>
+		</section>
+
+		<section class="order-review__section" aria-labelledby="order-review-shipping-title">
+			<h2 class="order-review__heading" id="order-review-shipping-title">お届け先</h2>
+			<dl class="order-review__list" data-review-shipping-list>
+				<div class="order-review__row order-review__row--stack">
+					<dt class="order-review__term">氏名</dt>
+					<dd class="order-review__value" data-review-name></dd>
+				</div>
+				<div class="order-review__row order-review__row--stack">
+					<dt class="order-review__term">郵便番号</dt>
+					<dd class="order-review__value" data-review-postal-code></dd>
+				</div>
+				<div class="order-review__row order-review__row--stack">
+					<dt class="order-review__term">住所</dt>
+					<dd class="order-review__value" data-review-address></dd>
+				</div>
+				<div class="order-review__row order-review__row--stack">
+					<dt class="order-review__term">電話番号</dt>
+					<dd class="order-review__value" data-review-tel></dd>
+				</div>
+			</dl>
+			<p class="order-review__note" data-review-shipping-deleted hidden>お届け先は、ご注文から 7 日を過ぎたため削除しました</p>
+		</section>
+
+		<!-- お支払いはまだ作っていないため、押せないボタン。名前に「準備中」を入れ、読み上げでも分かるようにする -->
+		<Button type="button" size="form" block disabled class="order-review__payment">お支払いへ（準備中）</Button>
+	</div>
+</div>
+
+<script>
+	import { formatPriceYen, formatShippingFeeYen } from '../lib/format';
+
+	type ReviewItem = { productName: string; unitPrice: number; quantity: number; lineAmount: number };
+	type ReviewOrder = {
+		items: ReviewItem[];
+		amounts: { subtotal: number; shipping: number; total: number; tax: number };
+		shipping: { name: string; postalCode: string; prefecture: string; city: string; address: string; tel: string } | null;
+	};
+
+	const root = document.querySelector<HTMLElement>('[data-order-review]');
+	const q = <T extends Element>(selector: string) => root?.querySelector<T>(selector) ?? null;
+	const set = (selector: string, text: string) => {
+		const el = q<HTMLElement>(selector);
+		if (el) el.textContent = text;
+	};
+
+	const isOrder = (v: unknown): v is ReviewOrder =>
+		typeof v === 'object' && v !== null && Array.isArray((v as ReviewOrder).items) && typeof (v as ReviewOrder).amounts === 'object';
+
+	const showNotFound = () => {
+		q<HTMLElement>('[data-review-loading]')?.setAttribute('hidden', '');
+		q<HTMLElement>('[data-review-not-found]')?.removeAttribute('hidden');
+	};
+
+	const render = (order: ReviewOrder) => {
+		const list = q<HTMLUListElement>('[data-review-items]');
+		const template = q<HTMLTemplateElement>('[data-review-item-template]');
+		if (!list || !template) return;
+		list.replaceChildren(
+			...order.items.map((item) => {
+				const fragment = template.content.cloneNode(true) as DocumentFragment;
+				const fill = (selector: string, text: string) => {
+					const el = fragment.querySelector<HTMLElement>(selector);
+					if (el) el.textContent = text;
+				};
+				fill('[data-review-item-name]', item.productName);
+				fill('[data-review-item-quantity]', String(item.quantity));
+				fill('[data-review-item-unit-price]', formatPriceYen(item.unitPrice));
+				fill('[data-review-item-amount]', formatPriceYen(item.lineAmount));
+				return fragment;
+			}),
+		);
+		set('[data-review-subtotal]', formatPriceYen(order.amounts.subtotal));
+		set('[data-review-shipping]', formatShippingFeeYen(order.amounts.shipping));
+		set('[data-review-total]', formatPriceYen(order.amounts.total));
+		set('[data-review-tax]', `（うち消費税 ${formatPriceYen(order.amounts.tax)}）`);
+		if (order.shipping) {
+			const s = order.shipping;
+			set('[data-review-name]', s.name);
+			set('[data-review-postal-code]', s.postalCode);
+			set('[data-review-address]', `${s.prefecture}${s.city}${s.address}`);
+			set('[data-review-tel]', s.tel);
+		} else {
+			q<HTMLElement>('[data-review-shipping-list]')?.setAttribute('hidden', '');
+			q<HTMLElement>('[data-review-shipping-deleted]')?.removeAttribute('hidden');
+		}
+		q<HTMLElement>('[data-review-loading]')?.setAttribute('hidden', '');
+		q<HTMLElement>('[data-review-content]')?.removeAttribute('hidden');
+	};
+
+	const load = async () => {
+		const id = new URLSearchParams(window.location.search).get('id');
+		if (!id) return showNotFound();
+		try {
+			const response = await fetch(`/api/orders/${encodeURIComponent(id)}`, { headers: { Accept: 'application/json' } });
+			const body: unknown = response.ok ? await response.json() : null;
+			if (isOrder(body)) render(body);
+			else showNotFound();
+		} catch {
+			showNotFound();
+		}
+	};
+
+	if (root) void load();
+</script>

@@ -54,7 +54,7 @@ const productJson = productDisplayJson();
 
 <script>
 	import { getCartStore } from '../lib/cart-browser';
-	import { formatPriceYen } from '../lib/format';
+	import { formatPriceYen, formatShippingFeeYen } from '../lib/format';
 	import type { ProductDisplayInfo } from '../data/products';
 
 	const root = document.querySelector<HTMLElement>('[data-checkout]');
@@ -104,7 +104,7 @@ const productJson = productDisplayJson();
 				}),
 			);
 			subtotal.textContent = formatPriceYen(totals.subtotal);
-			shipping.textContent = formatPriceYen(totals.shipping);
+			shipping.textContent = formatShippingFeeYen(totals.shipping);
 			total.textContent = formatPriceYen(totals.total);
 			tax.textContent = formatPriceYen(totals.tax);
 		};

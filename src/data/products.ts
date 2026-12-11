@@ -5,6 +5,7 @@
 import { z } from 'astro/zod';
 import type { ImageMetadata } from 'astro';
 import rawProducts from './products.json';
+import { PRODUCT_CATEGORY, productDisplayName } from '../lib/order-catalog';
 
 // src/assets/products/ の画像（ファイル名 → 画像）
 const imageModules = import.meta.glob<{ default: ImageMetadata }>('../assets/products/*.svg', { eager: true });
@@ -51,11 +52,11 @@ export const products: Product[] = result.data.map((p) => ({ ...p, imageSrc: ima
 
 export const saleProducts = products.filter((p) => p.is_on_sale);
 
-/** 商品の分類（今はチェーンソーだけ。分類のページはまだない） */
-export const PRODUCT_CATEGORY = 'チェーンソー';
+/** 商品の分類（今はチェーンソーだけ。分類のページはまだない）。サーバーと同じ src/lib/order-catalog.ts */
+export { PRODUCT_CATEGORY };
 
-/** 商品名。例：「チェーンソー SD466」 */
-export const productName = (product: Product): string => `${PRODUCT_CATEGORY} ${product.model}`;
+/** 商品名。例：「チェーンソー SD466」（サーバーが注文に保存する名前と同じ関数） */
+export const productName = (product: Product): string => productDisplayName(product.model);
 
 /** 商品詳細ページの URL。例：/products/01/ */
 export const productPath = (product: Product): string => `/products/${product.id}/`;

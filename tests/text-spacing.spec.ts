@@ -1,3 +1,4 @@
+import { ORDER_ID, mockGetOrder, sampleOrder } from './helpers/orders';
 import { test, expect, type Page } from '@playwright/test';
 
 /**
@@ -22,6 +23,7 @@ const pages = [
 	{ name: '商品詳細', path: '/products/01/' },
 	{ name: 'カート（空）', path: '/cart' },
 	{ name: '配送先（カートが空）', path: '/checkout/shipping' },
+	{ name: 'ご注文内容の確認（注文が見つからない）', path: '/checkout/review/' },
 	{ name: '404', path: '/this-page-does-not-exist' },
 ];
 // 指定の 4 つに、カードが一番狭くなる 1024px（ランキングのラベルを出す最小の幅）を足す
@@ -266,6 +268,7 @@ const allPages = [
 	}),
 	{ name: 'カート（空）', path: '/cart' },
 	{ name: '配送先（カートが空）', path: '/checkout/shipping' },
+	{ name: 'ご注文内容の確認（注文が見つからない）', path: '/checkout/review/' },
 	{ name: '404', path: '/this-page-does-not-exist' },
 ];
 test.describe('ふだんの状態の重なり', () => {
@@ -312,6 +315,30 @@ for (const width of widths) {
 		const report = await inspect(page);
 		expect(report, JSON.stringify(report, null, 1)).toEqual({ scroll: [], clipped: [], overlaps: [], blocked: [] });
 	});
+}
+
+// ご注文内容の確認：注文あり（いちばん長い商品名・長い住所）。文字の間隔を広げた状態と、ふだんの状態
+for (const width of widths) {
+	for (const spaced of [true, false]) {
+		test(`${spaced ? '1.4.12 文字の間隔' : '重なりなし'}：ご注文内容の確認（${width}px、注文あり）`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			const order = sampleOrder({
+				items: [
+					{ lineNo: 1, productId: '10', productName: 'チェーンソー SG2530', unitPrice: 2980, quantity: 99, lineAmount: 295020 },
+					{ lineNo: 2, productId: '01', productName: 'チェーンソー SD466', unitPrice: 2980, quantity: 1, lineAmount: 2980 },
+				],
+				amounts: { subtotal: 298000, shipping: 0, total: 298000, tax: 27090 },
+				shipping: { name: 'あ'.repeat(40), postalCode: '100-0001', prefecture: '神奈川県', city: 'い'.repeat(40), address: 'う'.repeat(100), tel: '09012345678' },
+			});
+			await mockGetOrder(page, { status: 200, body: order });
+			await page.goto(`/checkout/review/?id=${ORDER_ID}`);
+			await expect(page.locator('[data-review-content]')).toBeVisible();
+			if (spaced) await applySpacing(page);
+			else await page.evaluate(() => document.fonts.ready);
+			const report = await inspect(page);
+			expect(report, JSON.stringify(report, null, 1)).toEqual({ scroll: [], clipped: [], overlaps: [], blocked: [] });
+		});
+	}
 }
 
 // 配送先：商品あり、すべての欄のエラーを出した状態（文字の間隔を広げた状態と、ふだんの状態）

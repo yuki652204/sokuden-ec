@@ -139,17 +139,19 @@ test('金額：単価 × 数量の合計。価格は商品データから取る'
 	assert.equal(t.total, 11940); // 消費税は内訳なので足さない
 });
 
-test('消費税：合計 × 10 ÷ 110 の 1 円未満切り捨て（1 個で 270、3 個で 812）', () => {
-	assert.equal(priceCart([{ id: '01', quantity: 1 }], catalog).tax, 270); // 2980 × 10 ÷ 110 = 270.9…
-	assert.equal(priceCart([{ id: '01', quantity: 3 }], catalog).tax, 812); // 8940 × 10 ÷ 110 = 812.7…
+test('消費税：（小計 ＋ 送料）× 10 ÷ 110 の 1 円未満切り捨て（1 個で 343、3 個で 885）', () => {
+	assert.equal(priceCart([{ id: '01', quantity: 1 }], catalog).tax, 343); // (2980 + 800) × 10 ÷ 110 = 343.6…
+	assert.equal(priceCart([{ id: '01', quantity: 3 }], catalog).tax, 885); // (8940 + 800) × 10 ÷ 110 = 885.4…
 	assert.equal(includedTax(1100), 100); // ちょうど割り切れる
 	assert.equal(includedTax(0), 0);
 	assert.deepEqual(priceCart([], catalog), { lines: [], subtotal: 0, shipping: 0, tax: 0, total: 0 });
 });
 
-test('送料：今は 0 円。合計 ＝ 小計 ＋ 送料、消費税は合計にふくまれる分', () => {
+test('送料は pricing.ts の決まり（10,000 円未満は 800 円、以上は無料）。合計 ＝ 小計 ＋ 送料', () => {
 	const t = priceCart([{ id: '01', quantity: 3 }], catalog);
-	assert.equal(t.shipping, 0);
+	assert.equal(t.shipping, 800);
 	assert.equal(t.total, t.subtotal + t.shipping);
-	assert.equal(t.tax, 812);
+	assert.equal(t.tax, 885);
+	const free = priceCart([{ id: '01', quantity: 4 }], catalog); // 11,920 円
+	assert.deepEqual({ shipping: free.shipping, total: free.total }, { shipping: 0, total: 11920 });
 });

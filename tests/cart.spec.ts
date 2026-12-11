@@ -40,16 +40,17 @@ test.describe('カート', () => {
 		// すぐ変わる：金額・合計・件数
 		await expect(item.locator('.cart-item__amount')).toHaveText('¥8,940（税込）');
 		await expect(page.locator('[data-cart-subtotal]')).toHaveText('¥8,940');
-		await expect(page.locator('[data-cart-tax]')).toHaveText('¥812');
-		await expect(page.locator('[data-cart-total]')).toHaveText('¥8,940');
+		await expect(page.locator('[data-cart-shipping]')).toHaveText('¥800');
+		await expect(page.locator('[data-cart-total]')).toHaveText('¥9,740');
+		await expect(page.locator('[data-cart-tax]')).toHaveText('¥885');
 		await expect(headerCart(page)).toHaveAttribute('aria-label', 'カート 3 点');
 		// 読み上げでも合計を伝える
-		await expect(page.locator('.cart__status')).toHaveText('SD466 を 3 点にしました。合計 ¥8,940（税込）');
+		await expect(page.locator('.cart__status')).toHaveText('SD466 を 3 点にしました。合計 ¥9,740（税込）');
 
 		// 読み込み直しても残る
 		await page.reload();
 		await expect(page.getByLabel('SD466 の数量')).toHaveValue('3');
-		await expect(page.locator('[data-cart-total]')).toHaveText('¥8,940');
+		await expect(page.locator('[data-cart-total]')).toHaveText('¥9,740');
 
 		// 削除
 		const remove = page.getByRole('button', { name: 'SD466 を削除' });
@@ -65,14 +66,14 @@ test.describe('カート', () => {
 		await expect(page.getByText('カートに商品がありません')).toBeVisible();
 	});
 
-	test('請求金額：dl で、小計（税込）・うち消費税・合計。消費税は足さない', async ({ page }) => {
+	test('請求金額：dl で、小計（税込）・送料・合計・うち消費税（配送先のページと同じ並び）。消費税は足さない', async ({ page }) => {
 		await seed(page, '[{"id":"01","quantity":1},{"id":"06","quantity":2}]');
 		await page.reload();
 		const rows = await page.locator('.cart-summary dl > div').evaluateAll((divs) =>
 			divs.map((d) => `${d.querySelector('dt')!.textContent}:${d.querySelector('dd')!.textContent}`),
 		);
-		// 2980 × 3 = 8940、消費税は 8940 × 10 ÷ 110 = 812.7… → 812
-		expect(rows).toEqual(['小計（税込）:¥8,940', 'うち消費税:¥812', '合計:¥8,940']);
+		// 2980 × 3 = 8940（10,000 円未満なので送料 800）、消費税は (8940 + 800) × 10 ÷ 110 = 885.4… → 885（src/lib/pricing.ts）
+		expect(rows).toEqual(['小計（税込）:¥8,940', '送料:¥800', '合計:¥9,740', 'うち消費税:¥885']);
 		await expect(page.getByRole('link', { name: '購入手続きへ進む' })).toHaveAttribute('href', '/checkout/shipping');
 		await expect(page.locator('.cart-summary').getByRole('link', { name: '買い物を続ける' })).toHaveAttribute('href', '/#sale');
 	});
@@ -89,6 +90,25 @@ test.describe('カート', () => {
 		await expect(page.locator('.cart-item')).toHaveCount(1);
 	});
 
+	test('送料：商品の合計が 10,000 円未満は ¥800、10,000 円以上は「無料」（合計に足さない）。dl の行は「送料:無料」', async ({ page }) => {
+		// 2,980 × 3 = 8,940 → 送料 ¥800
+		await seed(page, '[{"id":"01","quantity":3}]');
+		await page.reload();
+		const shipping = page.locator('[data-cart-shipping]');
+		await expect(shipping).toHaveText('¥800');
+		// 2,980 × 4 = 11,920 → 送料「無料」、合計 11,920、消費税 11,920 × 10 ÷ 110 = 1,083.6… → 1,083
+		await page.getByLabel('SD466 の数量').fill('4');
+		await expect(shipping).toHaveText('無料');
+		const rows = await page.locator('.cart-summary dl > div').evaluateAll((divs) =>
+			divs.map((d) => `${d.querySelector('dt')!.textContent}:${d.querySelector('dd')!.textContent}`),
+		);
+		expect(rows).toEqual(['小計（税込）:¥11,920', '送料:無料', '合計:¥11,920', 'うち消費税:¥1,083']);
+		// 読み込み直しても同じ
+		await page.reload();
+		await expect(shipping).toHaveText('無料');
+		// ちょうど 10,000 円は今の商品（すべて 2,980 円）では作れないため、境目（9,999／10,000）は tests/unit/pricing.test.ts で確かめる
+	});
+
 	test('数量：範囲外は文字のエラーで、金額は変えない', async ({ page }) => {
 		await seed(page, '[{"id":"01","quantity":2}]');
 		await page.reload();
@@ -98,11 +118,11 @@ test.describe('カート', () => {
 			await quantity.press('Tab');
 			await expect(page.locator('#cart-quantity-01-error'), value).toHaveText('数量は 1〜10 の整数で入力してください');
 			await expect(quantity).toHaveAttribute('aria-invalid', 'true');
-			await expect(page.locator('[data-cart-total]')).toHaveText('¥5,960');
+			await expect(page.locator('[data-cart-total]')).toHaveText('¥6,760'); // 5,960 ＋ 送料 800
 		}
 		await quantity.fill('4');
 		await expect(page.locator('#cart-quantity-01-error')).toBeHidden();
-		await expect(page.locator('[data-cart-total]')).toHaveText('¥11,920');
+		await expect(page.locator('[data-cart-total]')).toHaveText('¥11,920'); // 10,000 円以上は送料無料
 	});
 
 	test('同じ商品は合算し、10 を超える分は足さずに文字で伝える', async ({ page }) => {
