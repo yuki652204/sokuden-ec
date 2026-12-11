@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { expectPlaceholderContrast, expectTargetSize } from './helpers/a11y';
 
 const CART = '[{"id":"01","quantity":1},{"id":"06","quantity":2}]';
 
@@ -223,6 +224,16 @@ test.describe('配送先', () => {
 		await expect(page.locator('#shipping-tel-error')).toBeVisible();
 		expect(errors).toEqual([]);
 	});
+
+	for (const width of [375, 1440]) {
+		test(`プレースホルダーのコントラスト比 4.5:1 以上・「お支払いへ進む」の押せる範囲 44px 以上（${width}px、表示された値を測る）`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await openWithCart(page);
+			const measured = await expectPlaceholderContrast(page);
+			expect(measured.map((m) => m.name)).toEqual(['氏名', '郵便番号', '市区町村', '番地/建物名', '電話番号']);
+			await expectTargetSize(page.getByRole('button', { name: 'お支払いへ進む' }), 44);
+		});
+	}
 
 	test('カートが空のときは「カートに商品がありません」とカートへのリンクだけ', async ({ page }) => {
 		await page.goto('/checkout/shipping');

@@ -1,8 +1,7 @@
 import { test, expect } from '@playwright/test';
-import AxeBuilder from '@axe-core/playwright';
+import { axe, runAxe } from './helpers/a11y';
 
-// WCAG 2.1 の A と AA
-const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'];
+// WCAG 2.1 の A と AA に、WCAG 2.2 の target-size（押せる範囲 最低 24px）だけを足す（tests/helpers/a11y.ts）
 
 const pages = [
 	{ name: 'トップ', path: '/' },
@@ -20,7 +19,7 @@ for (const page of pages) {
 			await p.setViewportSize({ width, height: 900 });
 			await p.goto(page.path);
 			await p.evaluate(() => document.fonts.ready);
-			const results = await new AxeBuilder({ page: p }).withTags(WCAG_TAGS).analyze();
+			const results = await axe(p).analyze();
 			const summary = results.violations.map((v) => `${v.id}（${v.impact}）: ${v.nodes.length} 件 — ${v.nodes.map((n) => n.target.join(' ')).join(' / ')}`);
 			expect(summary, summary.join('\n')).toEqual([]);
 		});
@@ -38,7 +37,7 @@ for (const width of [375, 1440]) {
 		await expect(page.locator('#quantity-error')).toBeVisible();
 		await page.getByRole('button', { name: 'お気に入りに追加' }).click();
 		await expect(page.getByRole('status')).toHaveText('準備中です');
-		const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+		const results = await axe(page).analyze();
 		const summary = results.violations.map((v) => `${v.id}（${v.impact}）: ${v.nodes.length} 件`);
 		expect(summary, summary.join('\n')).toEqual([]);
 	});
@@ -52,12 +51,12 @@ for (const width of [375, 1440]) {
 		await page.evaluate(() => localStorage.setItem('sokuden-cart', '[{"id":"01","quantity":3},{"id":"06","quantity":1},{"id":"10","quantity":2}]'));
 		await page.reload();
 		await expect(page.locator('.cart-item')).toHaveCount(3);
-		let results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+		let results = await axe(page).analyze();
 		expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`), '商品あり').toEqual([]);
 		await page.getByLabel('SD466 の数量').fill('11');
 		await page.getByLabel('SD466 の数量').press('Tab');
 		await expect(page.locator('#cart-quantity-01-error')).toBeVisible();
-		results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+		results = await axe(page).analyze();
 		expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`), 'エラー').toEqual([]);
 	});
 }
@@ -70,11 +69,11 @@ for (const width of [375, 1440]) {
 		await page.evaluate(() => localStorage.setItem('sokuden-cart', '[{"id":"01","quantity":1},{"id":"06","quantity":1}]'));
 		await page.goto('/checkout/shipping');
 		await expect(page.locator('.order-item')).toHaveCount(2);
-		let results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+		let results = await axe(page).analyze();
 		expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`), '商品あり').toEqual([]);
 		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
 		await expect(page.locator('#shipping-tel-error')).toBeVisible();
-		results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+		results = await axe(page).analyze();
 		expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`), 'エラー').toEqual([]);
 		await page.getByLabel('氏名').fill('速伝 太郎');
 		await page.getByLabel('郵便番号').fill('1000001');
@@ -84,7 +83,7 @@ for (const width of [375, 1440]) {
 		await page.getByLabel('電話番号').fill('09012345678');
 		await page.getByRole('button', { name: 'お支払いへ進む' }).click();
 		await expect(page.getByRole('status')).toHaveText('お支払いのページは準備中です');
-		results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+		results = await axe(page).analyze();
 		expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`), '送信した後').toEqual([]);
 	});
 }
@@ -94,7 +93,7 @@ test('axe: カート（375px、localStorage が使えないとき）', async ({ 
 	await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } }));
 	await page.goto('/cart');
 	await expect(page.locator('[data-cart-storage-notice]')).toBeVisible();
-	const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+	const results = await axe(page).analyze();
 	expect(results.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([]);
 });
 
@@ -104,7 +103,18 @@ test('axe: トップ（375px、メニューを開いた状態）', async ({ page
 	await page.goto('/');
 	await page.getByRole('button', { name: 'メニュー' }).click();
 	await expect(page.locator('#site-header-menu')).toBeVisible();
-	const results = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+	const results = await axe(page).analyze();
 	const summary = results.violations.map((v) => `${v.id}（${v.impact}）: ${v.nodes.length} 件`);
 	expect(summary, summary.join('\n')).toEqual([]);
+});
+
+// target-size は WCAG 2.1 のタグに入らないため、個別に有効にしている。本当に動いているかを確かめる
+test('axe: target-size のルールが動いている（配送先 375px）', async ({ page }) => {
+	await page.setViewportSize({ width: 375, height: 900 });
+	await page.goto('/cart');
+	await page.evaluate(() => localStorage.setItem('sokuden-cart', '[{"id":"01","quantity":1}]'));
+	await page.goto('/checkout/shipping');
+	await expect(page.locator('.order-item')).toHaveCount(1);
+	const violations = await runAxe(page);
+	expect(violations, violations.join('\n')).toEqual([]);
 });
