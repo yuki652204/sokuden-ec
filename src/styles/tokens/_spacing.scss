@@ -1,4 +1,6 @@
 // 余白・サイズ（暫定値）
+@use 'sass:math';
+
 $space-unit: 8px;
 $gutter-sp: 16px;
 $gutter-pc: 40px;
@@ -171,7 +173,7 @@ $breadcrumb-separator-gap: 6px; // 「>」の左右のすき間
 // 商品詳細（y はヘッダーの下端が 0。SP は 767px まで、PC の文字と縦の位置は 768px から）
 $product-detail-top-pc: 50px; // パンくずの行の下から画像の枠の上端まで（枠 y 176）
 $product-detail-media-width-lg: 573px; // 画像の枠（1024px〜。狭いときは縮む）
-$product-detail-media-aspect-ratio-pc: 573 / 571; // 画像の枠の幅：高さ（768px〜。SP は正方形）
+$product-detail-media-aspect-ratio-pc: math.div(573, 571); // 画像の枠の幅：高さ（768px〜。SP は正方形）。「/」の割り算は Dart Sass 2.0 でなくなるため math.div
 $product-detail-aside-width-pc: 280px; // 右の列の幅（768〜1023px）
 $product-detail-aside-width-lg: 320px; // 同（1024px〜）
 $product-detail-column-gap-pc: 40px; // 画像と右の列の間（768〜1023px）

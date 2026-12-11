@@ -1,0 +1,109 @@
+# 運用の手順
+
+本番・プレビューのデプロイ、D1、秘密の値、個人情報の削除の手順。毎回守るルールは `CLAUDE.md` の「運用」にある。
+秘密の値そのものは、この文書にも、ほかのどこにも書かない（名前だけ書く）。
+
+## デプロイの仕組み（Workers Builds）
+
+GitHub に push すると、Cloudflare の Workers Builds がビルドしてデプロイする。
+
+- **本番へのデプロイは Workers Builds（main へのマージ）からだけ行う。手元からの `wrangler deploy` はしない**（本番の Deployments に手動デプロイ af9f7e42 が残っていたため。手動で出すと、どのコミットが本番にあるか分からなくなる）
+- 手元で確かめるときは `npx wrangler deploy --dry-run`（アップロードしない）を使う
+
+| 対象 | ブランチ | デプロイのコマンド（ダッシュボードの設定） |
+| --- | --- | --- |
+| 本番 | `main` | `npx wrangler d1 migrations apply DB --remote && npx wrangler deploy` |
+| プレビュー | それ以外のブランチ | `npx wrangler d1 migrations apply PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc && npx wrangler preview` |
+
+- どちらも、先に `migrations/` を D1 に当て、成功したときだけデプロイする（`&&`）
+- プレビューは Worker Previews（`wrangler.jsonc` の `previews` ブロック）で本番と分ける。`wrangler versions upload` と `env.preview` は使わない
+- `wrangler.preview-migrations.jsonc` は、プレビューの D1 にマイグレーションを当てるためだけの設定。`main`・`assets` がなく、名前も `sokuden-ec-preview-migrations` で本番の Worker と別にしてある。これを使ってデプロイしない
+  - `d1 migrations apply` の `--preview` は古い `preview_database_id` 用で、`previews` の中の DB には当たらない。そのため別のファイルにしている（[Worker Previews のドキュメント](https://developers.cloudflare.com/workers/previews/resources/)の手順）
+  - `wrangler.jsonc` の `previews.d1_databases` と同じ DB を指すことは `tests/unit/wrangler-config.test.ts` で確かめている
+
+### 注意：「Previews Base」はこれから作られるプレビューのひな形
+
+ダッシュボードの「Previews Base」の設定（デプロイのコマンドなど）は、**これから新しく作られるプレビュー**のひな形。
+すでにあるプレビュー（ブランチ）には反映されない。すでにあるプレビューを直すときは、そのプレビューの **Settings → Builds** を個別に直す。
+
+PR #22 では、Previews Base を直したあとも、先に作られていた `feature-order-save` のプレビューは古いコマンドのままで、マイグレーションが動いていなかった。
+
+### マイグレーションが当たったかの確かめ方
+
+Workers Builds のビルドのログ（ダッシュボードの Worker → Builds、または PR のコメントの Build ID のリンク）を開く。
+
+1. 「Executing user deploy command」の行に、上の表のコマンドがそのまま出ているか
+2. その下に `d1 migrations apply` の出力があり、当てたマイグレーションの名前に ✅ が付いているか（当てるものがなければ「No migrations to apply」）
+3. そのあとに `wrangler deploy`（本番）または `wrangler preview`（プレビュー）が成功しているか
+
+GitHub の check（「Workers Builds: sokuden-ec」）には成功か失敗かしか出ず、ログは出ない。
+
+## D1
+
+| 対象 | database_name | database_id | 設定の場所 |
+| --- | --- | --- | --- |
+| 本番 | `sokuden-ec` | `19934073-1a1d-49b3-9d59-3fd76e01fa91` | `wrangler.jsonc` の `d1_databases`（binding `DB`） |
+| プレビュー | `sokuden-ec-preview` | `56b0d158-887f-41a9-a179-0a27e5adff0b` | `wrangler.jsonc` の `previews.d1_databases`（binding `DB`）、`wrangler.preview-migrations.jsonc`（binding `PREVIEW_DB`） |
+
+ID は秘密ではない（アカウントの権限がないと使えない）。
+
+- 表を変えるのは `migrations/` のファイルだけ（`0002_….sql` のように番号を足す。当てたファイルは書き換えない）
+- 本番の D1 に手で書き込むコマンド（`wrangler d1 execute sokuden-ec --remote` の INSERT・UPDATE・DELETE など）は実行しない
+- ローカル（`wrangler dev`）の D1 は `npx wrangler d1 migrations apply DB --local` で作る（`.wrangler/` に置かれ、commit しない）
+
+## 秘密の値
+
+| 名前 | 使い道 |
+| --- | --- |
+| `ORDER_COOKIE_SECRET` | 注文の Cookie（`__Host-order`）の署名（HMAC-SHA256） |
+
+### 置き場所
+
+| 対象 | 置き場所 | 入れ方 |
+| --- | --- | --- |
+| 本番 | Worker の secret | `npx wrangler secret put ORDER_COOKIE_SECRET` |
+| プレビュー | Preview base config の secret | `npx wrangler preview base-config secret put ORDER_COOKIE_SECRET` |
+| ローカル | `.dev.vars`（git に入れない） | `cp .dev.vars.example .dev.vars` して値を入れる |
+
+- どのコマンドも、値はコマンドを動かしたあとに聞かれる。コマンドの引数や履歴に値を残さない
+- `.dev.vars.example` には名前だけを書く（値は空）。`npm run types:worker` はこのファイルから名前を読むので、`.dev.vars` がない CI でも同じ型ファイルになる
+
+### 値の作り方
+
+```sh
+openssl rand -base64 32
+```
+
+本番・プレビュー・ローカルで別の値にする。
+
+### 入れ替えるときの影響
+
+値を入れ替えると、それまでに発行した Cookie はすべて署名が合わなくなる。注文の直後に確認ページを開いている人は「ご注文が見つかりませんでした」になる（注文そのものは D1 に残る）。入れ替えはアクセスの少ないときに行う。
+
+## 公開の範囲（Cloudflare Access）
+
+| URL | 見られる人 |
+| --- | --- |
+| `hikarinotama.com`（本番） | だれでも |
+| `*-sokuden-ec.<アカウント>.workers.dev`（プレビュー） | Cloudflare アカウントのメンバーだけ（Cloudflare Access のログインが要る） |
+
+`workers_dev` は `false` なので、本番を `*.workers.dev` では公開しない。
+
+## 個人情報の削除
+
+| 対象 | 方法 |
+| --- | --- |
+| 本番 | Cron（`0 * * * *`、毎時）で、作成から 7 日を過ぎた注文の `order_shipping` を消し、`orders.pii_deleted_at` を入れる。作成から 7 日を過ぎてから 1 時間以内に消える。お支払いまで進まなかった注文も同じ |
+| プレビュー | Cron は動かない（`triggers` は `previews` に書けない）。テストが終わったら、下のコマンドでプレビューの D1 を空にする |
+
+```sh
+npx wrangler d1 execute sokuden-ec-preview --remote --command "DELETE FROM order_shipping; DELETE FROM order_items; DELETE FROM orders;"
+```
+
+- DB の名前が `sokuden-ec-preview` であることを、動かす前に必ず確かめる（`sokuden-ec` にすると本番の注文が消える）
+- プレビューの注文には、もともと架空の個人情報だけを使う（例：山田 太郎、〒100-0001、東京都千代田区千代田1、090-0000-0000）
+
+## ログ
+
+- ログ（Workers Logs）に出してよいのは、注文 ID とエラーの種類だけ（`{"event":"order_created","orderId":…}`、`{"event":"api_error","kind":…}`）
+- 氏名・住所・電話番号・リクエストの本文は出さない（`console.log` にも例外のメッセージにも）

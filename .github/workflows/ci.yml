@@ -1,4 +1,4 @@
-# PR のたびに、ビルド・型の検査・SCSS の検査・単体テスト・Worker のテスト・アクセシビリティの検査を動かす
+# PR のたびに、型ファイルが最新か・ビルド・型の検査・SCSS の検査・単体テスト・Worker のテスト・アクセシビリティの検査を動かす
 name: CI
 
 on:
@@ -28,6 +28,11 @@ jobs:
 
       - name: 依存関係を入れる
         run: npm ci
+
+      # wrangler.jsonc を変えたのに worker/worker-configuration.d.ts を作り直していなければ失敗させる
+      # （秘密の値の名前は .dev.vars.example から読むため、.dev.vars がない CI でも同じファイルになる）
+      - name: Worker の型ファイルが最新か（npm run types:worker）
+        run: npm run types:worker && git diff --exit-code worker/worker-configuration.d.ts
 
       - name: ビルド
         run: npm run build
