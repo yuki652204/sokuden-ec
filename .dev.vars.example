@@ -2,3 +2,4 @@
 # 使うとき：cp .dev.vars.example .dev.vars して、値を入れる（作り方は docs/operations.md）。
 # npm run types:worker はこのファイルから名前を読む（.dev.vars がない CI でも同じ型ファイルになる）。
 ORDER_COOKIE_SECRET=
+STRIPE_SECRET_KEY=

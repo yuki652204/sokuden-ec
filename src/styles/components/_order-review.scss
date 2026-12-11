@@ -141,4 +141,17 @@
 			margin-top: $checkout-button-top-lg;
 		}
 	}
+
+	// お支払いへ が失敗したときの文（配送先のフォームのエラーと同じ色・大きさ）
+	// 空のときも隠さない（display: none にすると、文を入れたときに読み上げられないことがある）。余白だけ付けない
+	&__error {
+		margin: 0;
+		color: $color-error;
+		font-size: $font-size-checkout-hint;
+		line-height: $line-height-body;
+
+		&:not(:empty) {
+			margin-top: $checkout-hint-top;
+		}
+	}
 }

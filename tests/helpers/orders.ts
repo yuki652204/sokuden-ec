@@ -50,3 +50,19 @@ export const mockGetOrder = async (page: Page, reply: Reply) => {
 		route.fulfill({ status: reply.status, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' }, body: JSON.stringify(reply.body) }),
 	);
 };
+
+/** POST /api/orders/:id/checkout の返事を決める。送られた要求を記録する（* は / をまたがないので GET の mock とは重ならない） */
+export const mockCheckout = async (page: Page, replies: Reply | ((request: Request, count: number) => Reply)) => {
+	const requests: Request[] = [];
+	await page.route('**/api/orders/*/checkout', async (route) => {
+		const request = route.request();
+		requests.push(request);
+		const reply = typeof replies === 'function' ? replies(request, requests.length) : replies;
+		if (reply.delayMs) await new Promise((resolve) => setTimeout(resolve, reply.delayMs));
+		await route.fulfill({ status: reply.status, contentType: 'application/json', headers: { 'Cache-Control': 'no-store' }, body: JSON.stringify(reply.body) });
+	});
+	return requests;
+};
+
+/** 見本の Stripe の支払い画面の URL（テストでは移る前に止める） */
+export const STRIPE_CHECKOUT_URL = 'https://checkout.stripe.com/c/pay/cs_test_playwright';

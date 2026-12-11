@@ -10,6 +10,7 @@ const pages = [
 	{ name: 'カート（空）', path: '/cart' },
 	{ name: '配送先（カートが空）', path: '/checkout/shipping' },
 	{ name: 'ご注文内容の確認（注文が見つからない）', path: '/checkout/review/' },
+	{ name: 'お支払いの確認（仮）', path: '/checkout/complete/' },
 	{ name: '404', path: '/this-page-does-not-exist' },
 ];
 const widths = [375, 1440];

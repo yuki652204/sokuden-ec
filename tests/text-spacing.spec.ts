@@ -24,6 +24,7 @@ const pages = [
 	{ name: 'カート（空）', path: '/cart' },
 	{ name: '配送先（カートが空）', path: '/checkout/shipping' },
 	{ name: 'ご注文内容の確認（注文が見つからない）', path: '/checkout/review/' },
+	{ name: 'お支払いの確認（仮）', path: '/checkout/complete/' },
 	{ name: '404', path: '/this-page-does-not-exist' },
 ];
 // 指定の 4 つに、カードが一番狭くなる 1024px（ランキングのラベルを出す最小の幅）を足す
@@ -269,6 +270,7 @@ const allPages = [
 	{ name: 'カート（空）', path: '/cart' },
 	{ name: '配送先（カートが空）', path: '/checkout/shipping' },
 	{ name: 'ご注文内容の確認（注文が見つからない）', path: '/checkout/review/' },
+	{ name: 'お支払いの確認（仮）', path: '/checkout/complete/' },
 	{ name: '404', path: '/this-page-does-not-exist' },
 ];
 test.describe('ふだんの状態の重なり', () => {
