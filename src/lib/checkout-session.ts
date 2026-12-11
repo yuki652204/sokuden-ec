@@ -5,6 +5,8 @@
  * - 氏名・住所・電話番号は渡さない（Stripe に個人情報を残さない。7 日で消す決まりを守るため）
  */
 
+import type Stripe from 'stripe';
+
 /** セッションの期限。Stripe は「作成から 30 分以上」を求めるため、30 分ちょうどにせず 1 分の余裕を持たせる */
 export const CHECKOUT_SESSION_MIN_SECONDS = 30 * 60;
 const CHECKOUT_SESSION_MARGIN_SECONDS = 60;
@@ -73,10 +75,18 @@ export const isReusableSession = (sessionId: string | null, expiresAt: number | 
 export const checkoutIdempotencyKey = (orderId: string, previousSessionId: string | null): string =>
 	`checkout:${orderId}:${previousSessionId ?? 'first'}`;
 
-/** Stripe に渡すセッションの中身（mode・言語・明細・送料・戻り先・期限） */
-export const checkoutSessionParams = (order: CheckoutOrder, lines: Extract<CheckoutLines, { ok: true }>, origin: string, nowSeconds: number) => ({
+/**
+ * Stripe に渡すセッションの中身（mode・言語・明細・送料・戻り先・期限）。
+ * 戻り値の型を Stripe の型にしておく（オブジェクトをそのまま返すので、Stripe の型にない引数は型の検査で見つかる）
+ */
+export const checkoutSessionParams = (
+	order: CheckoutOrder,
+	lines: Extract<CheckoutLines, { ok: true }>,
+	origin: string,
+	nowSeconds: number,
+): Stripe.Checkout.SessionCreateParams => ({
 	mode: 'payment' as const,
-	payment_method_types: ['card' as const],
+	allowed_payment_method_types: ['card'],
 	locale: 'ja' as const,
 	line_items: lines.lineItems,
 	...(lines.shippingOptions ? { shipping_options: lines.shippingOptions } : {}),

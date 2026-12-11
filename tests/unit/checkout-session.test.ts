@@ -72,7 +72,8 @@ test('セッションの中身：mode・カード・日本語・注文ID・戻�
 	assert.ok(lines.ok);
 	const params = checkoutSessionParams(order, lines, 'https://shop.example', 1_800_000_000);
 	assert.equal(params.mode, 'payment');
-	assert.deepEqual(params.payment_method_types, ['card']);
+	assert.deepEqual(params.allowed_payment_method_types, ['card']);
+	assert.equal('payment_method_types' in params, false);
 	assert.equal(params.locale, 'ja');
 	assert.equal(params.client_reference_id, ID);
 	assert.deepEqual(params.metadata, { order_id: ID });

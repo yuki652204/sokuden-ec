@@ -87,7 +87,10 @@ describe('POST /api/orders/:id/checkout', () => {
 		expect(call.authorization).toBe('Bearer sk_test_vitest_dummy');
 		const b = call.body;
 		expect(b.get('mode')).toBe('payment');
-		expect(b.get('payment_method_types[0]')).toBe('card');
+		// apiVersion 2026-11-18.endive では payment_method_types は使えない（allowed_payment_method_types を使う）
+		expect(b.getAll('allowed_payment_method_types[0]')).toEqual(['card']);
+		expect([...b.keys()].filter((k) => k.startsWith('allowed_payment_method_types'))).toEqual(['allowed_payment_method_types[0]']);
+		expect([...b.keys()].some((k) => k.startsWith('payment_method_types'))).toBe(false);
 		expect(b.get('locale')).toBe('ja');
 		expect(b.get('line_items[0][price_data][currency]')).toBe('jpy');
 		expect(b.get('line_items[0][price_data][unit_amount]')).toBe('2980');
