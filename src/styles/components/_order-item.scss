@@ -1,0 +1,116 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+// 注文の商品 1 件（配送先のページ。数量は変えられない）。y は画像の上端が 0
+// 〜1023px：商品名（ベースライン 15）→ 数量（61）→ 金額（88）。1024px〜：商品名と金額（右そろえ）が 19、数量 53
+.order-item {
+	display: flex;
+	gap: $cart-item-gap-sp;
+
+	@include lg {
+		gap: $cart-item-gap-pc;
+	}
+
+	// 区切り線は商品と商品の間だけ（間隔はカートと同じ：SP 140・PC 200）
+	&:not(:last-child) {
+		padding-bottom: $cart-item-separator-sp;
+		border-bottom: $border-width solid $color-cart-separator;
+
+		@include lg {
+			padding-bottom: $cart-item-separator-pc;
+		}
+	}
+
+	& + & {
+		margin-top: $cart-item-next-sp;
+
+		@include lg {
+			margin-top: $cart-item-next-pc;
+		}
+	}
+
+	&__media {
+		display: flex;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		width: $cart-item-image-size-sp;
+		height: $cart-item-image-size-sp;
+		background-color: $color-cart-item-image-bg;
+
+		@include lg {
+			width: $cart-item-image-size-pc;
+			height: $cart-item-image-size-pc;
+		}
+	}
+
+	&__image {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: contain;
+	}
+
+	// 1024px〜：1 行目に商品名と金額、2 行目に数量
+	&__body {
+		flex: 1;
+		min-width: 0;
+		color: $color-text;
+		font-size: $font-size-cart-item-sp;
+		line-height: $line-height-none;
+
+		@include lg {
+			display: grid;
+			grid-template-areas:
+				'name price'
+				'quantity quantity';
+			grid-template-columns: minmax(0, 1fr) auto;
+			align-content: start; // 画像の高さまで伸ばさない
+			align-items: baseline;
+			column-gap: $space-unit * 2;
+			margin-top: $cart-item-name-top-pc;
+			font-size: $font-size-cart-item-pc;
+		}
+	}
+
+	&__name {
+		grid-area: name;
+		margin: 0;
+		font-size: inherit;
+		font-weight: $font-weight-bold;
+		line-height: inherit;
+		overflow-wrap: anywhere;
+	}
+
+	&__quantity {
+		grid-area: quantity;
+		margin: $checkout-item-quantity-top-sp 0 0;
+		color: $color-checkout-quantity;
+
+		@include lg {
+			margin-top: $checkout-item-quantity-top-lg;
+		}
+	}
+
+	// 単価 × 数量（税込）。書き方はカートと同じ
+	&__price {
+		grid-area: price;
+		margin: $checkout-item-price-top-sp 0 0;
+		font-family: $font-family-product-latin;
+		font-size: $font-size-checkout-price-sp;
+		font-weight: $font-weight-bold;
+		white-space: nowrap;
+
+		@include lg {
+			margin: 0;
+			font-size: inherit;
+			text-align: right;
+		}
+	}
+
+	&__tax {
+		font-family: $font-family-base;
+		font-size: $font-size-tax-note;
+		font-weight: $font-weight-regular;
+	}
+}

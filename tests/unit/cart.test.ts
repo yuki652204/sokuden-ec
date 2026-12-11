@@ -144,5 +144,12 @@ test('消費税：合計 × 10 ÷ 110 の 1 円未満切り捨て（1 個で 270
 	assert.equal(priceCart([{ id: '01', quantity: 3 }], catalog).tax, 812); // 8940 × 10 ÷ 110 = 812.7…
 	assert.equal(includedTax(1100), 100); // ちょうど割り切れる
 	assert.equal(includedTax(0), 0);
-	assert.deepEqual(priceCart([], catalog), { lines: [], subtotal: 0, tax: 0, total: 0 });
+	assert.deepEqual(priceCart([], catalog), { lines: [], subtotal: 0, shipping: 0, tax: 0, total: 0 });
+});
+
+test('送料：今は 0 円。合計 ＝ 小計 ＋ 送料、消費税は合計にふくまれる分', () => {
+	const t = priceCart([{ id: '01', quantity: 3 }], catalog);
+	assert.equal(t.shipping, 0);
+	assert.equal(t.total, t.subtotal + t.shipping);
+	assert.equal(t.tax, 812);
 });

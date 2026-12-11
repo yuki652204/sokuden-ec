@@ -1,4 +1,5 @@
 @use '../tokens' as *;
+@use '../tools/media' as *;
 
 .button {
 	display: inline-flex;
@@ -50,6 +51,17 @@
 	&--lg {
 		height: auto;
 		min-height: $button-height-lg;
+	}
+
+	// フォームの送信用（配送先の「お支払いへ進む」）
+	&--form {
+		height: auto;
+		min-height: $button-height;
+		font-size: $font-size-button-form;
+
+		@include lg {
+			min-height: $button-height-lg;
+		}
 	}
 
 	// 文字の左の絵（カート・ハートなど）。色は文字と同じ

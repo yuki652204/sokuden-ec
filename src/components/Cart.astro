@@ -4,18 +4,10 @@ import '../styles/components/_cart-item.scss';
 import Button from './Button.astro';
 import CartSummary from './CartSummary.astro';
 import QuantityField from './QuantityField.astro';
-import { productName, productPath, products } from '../data/products';
+import { productDisplayJson } from '../data/products';
 
 // 行を作るための商品の情報（表示用）。金額の計算は src/lib/cart.ts が products.json から行う
-const productInfo = products.map((p) => ({
-	id: p.id,
-	model: p.model,
-	name: productName(p),
-	path: productPath(p),
-	image: { src: p.imageSrc.src, width: p.imageSrc.width, height: p.imageSrc.height },
-}));
-// <script> の中に置くため、「<」を文字の参照にする
-const productJson = JSON.stringify(productInfo).replaceAll('<', '\\u003c');
+const productJson = productDisplayJson();
 ---
 
 <!--
@@ -86,11 +78,9 @@ const productJson = JSON.stringify(productInfo).replaceAll('<', '\\u003c');
 	const subtotal = q<HTMLElement>('[data-cart-subtotal]');
 	const tax = q<HTMLElement>('[data-cart-tax]');
 	const total = q<HTMLElement>('[data-cart-total]');
-	const checkout = q<HTMLButtonElement>('.cart-summary__checkout'); // Button は data- を受け取らないため class で探す
-	const checkoutStatus = q<HTMLElement>('[data-cart-checkout-status]');
 	const productData = q<HTMLScriptElement>('[data-cart-products]');
 
-	if (title && status && notice && content && list && empty && template && subtotal && tax && total && checkout && checkoutStatus && productData) {
+	if (title && status && notice && content && list && empty && template && subtotal && tax && total && productData) {
 		const products = new Map((JSON.parse(productData.textContent ?? '[]') as ProductInfo[]).map((p) => [p.id, p]));
 		const store = getCartStore();
 		const rows = new Map<string, Row>();
@@ -195,6 +185,5 @@ const productJson = JSON.stringify(productInfo).replaceAll('<', '\\u003c');
 		};
 
 		store.subscribe(render);
-		checkout.addEventListener('click', () => say(checkoutStatus, '準備中です'));
 	}
 </script>

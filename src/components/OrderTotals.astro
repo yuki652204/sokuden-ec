@@ -1,0 +1,35 @@
+---
+import '../styles/components/_order-totals.scss';
+
+interface Props {
+	class?: string;
+}
+
+const { class: className } = Astro.props;
+---
+
+<!--
+	請求金額（配送先のページ）。金額は src/lib/cart.ts の priceCart で出し、ページの script が入れる。
+	SP：見出し「請求金額」と金額。PC：右の列の商品の下に、区切り線と金額（見出しは読み上げだけ）
+-->
+<section class:list={['order-totals', className]} aria-labelledby="order-totals-title">
+	<h2 class="order-totals__title" id="order-totals-title">請求金額</h2>
+	<dl class="order-totals__list">
+		<div class="order-totals__row">
+			<dt class="order-totals__term">小計</dt>
+			<dd class="order-totals__value" data-order-subtotal></dd>
+		</div>
+		<div class="order-totals__row">
+			<dt class="order-totals__term">送料</dt>
+			<dd class="order-totals__value" data-order-shipping></dd>
+		</div>
+		<div class="order-totals__row order-totals__row--total">
+			<dt class="order-totals__term">合計</dt>
+			<dd class="order-totals__value"><span data-order-total></span><span class="order-totals__tax-note">（税込）</span></dd>
+		</div>
+		<div class="order-totals__row order-totals__row--note">
+			<dt class="order-totals__term">うち消費税</dt>
+			<dd class="order-totals__value" data-order-tax></dd>
+		</div>
+	</dl>
+</section>

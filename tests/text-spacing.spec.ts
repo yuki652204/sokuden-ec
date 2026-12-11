@@ -21,6 +21,7 @@ const pages = [
 	{ name: 'スタイルガイド', path: '/styleguide/' },
 	{ name: '商品詳細', path: '/products/01/' },
 	{ name: 'カート（空）', path: '/cart' },
+	{ name: '配送先（カートが空）', path: '/checkout/shipping' },
 	{ name: '404', path: '/this-page-does-not-exist' },
 ];
 // 指定の 4 つに、カードが一番狭くなる 1024px（ランキングのラベルを出す最小の幅）を足す
@@ -45,7 +46,12 @@ const inspect = (page: Page) =>
 			return true;
 		};
 		// 画面に出さない部品（読み上げ専用・フォーカスしたときだけ出る「本文へスキップ」）は対象外
-		const excluded = (el: Element) => Boolean(el.closest('[class*="sr-only"], .skip-link'));
+		// （clip-path: inset(50%) で 1px に切り抜いた、読み上げ専用の見出しなども）
+		const clippedAway = (el: Element) => {
+			for (let e: Element | null = el; e; e = e.parentElement) if (getComputedStyle(e).clipPath === 'inset(50%)') return true;
+			return false;
+		};
+		const excluded = (el: Element) => Boolean(el.closest('[class*="sr-only"], .skip-link')) || clippedAway(el);
 
 		// 文字（テキストノード）ごとの矩形
 		const texts: { el: Element; rects: DOMRect[]; size: number }[] = [];
@@ -205,8 +211,6 @@ for (const width of [320, 375, 768, 1024, 1440]) {
 		await page.getByLabel('550SD の数量').fill('0');
 		await page.getByLabel('550SD の数量').press('Tab');
 		await expect(page.locator('#cart-quantity-10-error')).toBeVisible();
-		await page.getByRole('button', { name: '購入手続きへ進む' }).click();
-		await expect(page.locator('.cart-summary__status')).toHaveText('準備中です');
 		const report = await inspect(page);
 		expect(report, JSON.stringify(report, null, 1)).toEqual({ scroll: [], clipped: [], overlaps: [], blocked: [] });
 	});
@@ -261,6 +265,7 @@ const allPages = [
 		return { name: `商品詳細 ${id}`, path: `/products/${id}/` };
 	}),
 	{ name: 'カート（空）', path: '/cart' },
+	{ name: '配送先（カートが空）', path: '/checkout/shipping' },
 	{ name: '404', path: '/this-page-does-not-exist' },
 ];
 test.describe('ふだんの状態の重なり', () => {
@@ -285,6 +290,15 @@ test.describe('ふだんの状態の重なり', () => {
 				const report = await inspect(page);
 				expect(report, JSON.stringify(report, null, 1)).toEqual({ scroll: [], clipped: [], overlaps: [], blocked: [] });
 			});
+			test(`重なりなし：配送先（${width}px、${label}）`, async ({ page }) => {
+				await page.setViewportSize({ width, height: 900 });
+				await seedCart(page, value);
+				await page.goto('/checkout/shipping');
+				await expect(page.locator('.order-item').first()).toBeVisible();
+				await page.evaluate(() => document.fonts.ready);
+				const report = await inspect(page);
+				expect(report, JSON.stringify(report, null, 1)).toEqual({ scroll: [], clipped: [], overlaps: [], blocked: [] });
+			});
 		}
 	}
 });
@@ -298,4 +312,22 @@ for (const width of widths) {
 		const report = await inspect(page);
 		expect(report, JSON.stringify(report, null, 1)).toEqual({ scroll: [], clipped: [], overlaps: [], blocked: [] });
 	});
+}
+
+// 配送先：商品あり、すべての欄のエラーを出した状態（文字の間隔を広げた状態と、ふだんの状態）
+for (const width of widths) {
+	for (const spaced of [true, false]) {
+		test(`${spaced ? '1.4.12 文字の間隔' : '重なりなし'}：配送先（${width}px、商品あり・すべての欄のエラー）`, async ({ page }) => {
+			await page.setViewportSize({ width, height: 900 });
+			await seedCart(page, CART_LONGEST_WITH_OTHERS);
+			await page.goto('/checkout/shipping');
+			await expect(page.locator('.order-item')).toHaveCount(3);
+			if (spaced) await applySpacing(page);
+			else await page.evaluate(() => document.fonts.ready);
+			await page.getByRole('button', { name: 'お支払いへ進む' }).click();
+			await expect(page.locator('#shipping-tel-error')).toBeVisible();
+			const report = await inspect(page);
+			expect(report, JSON.stringify(report, null, 1)).toEqual({ scroll: [], clipped: [], overlaps: [], blocked: [] });
+		});
+	}
 }

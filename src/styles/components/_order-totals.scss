@@ -1,0 +1,93 @@
+@use '../tokens' as *;
+@use '../tools/media' as *;
+
+// 請求金額（配送先のページ）。行の間隔はカートの請求金額と同じ
+// SP：y は「請求金額」のベースラインが 0（小計 39・送料 75・区切り線 97・合計 132・うち消費税 156）
+// PC：見出しは読み上げだけにし、上に区切り線。y は区切り線が 0（小計 39）
+.order-totals {
+	@include lg {
+		padding-top: $checkout-totals-row-top-lg;
+		border-top: $border-width solid $color-cart-separator;
+	}
+
+	&__title {
+		margin: 0;
+		color: $color-text-strong;
+		font-size: $font-size-cart-summary-strong;
+		font-weight: $font-weight-bold;
+		line-height: $line-height-none;
+
+		// カンプの PC には見出しがないため、画面には出さず読み上げだけ
+		@include lg {
+			position: absolute;
+			width: $sr-only-size;
+			height: $sr-only-size;
+			overflow: hidden;
+			clip-path: inset(50%);
+			white-space: nowrap;
+		}
+	}
+
+	&__list {
+		margin: 0;
+	}
+
+	// 名前は左、金額は右。ベースラインをそろえる
+	&__row {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		justify-content: space-between;
+		column-gap: $space-unit * 2;
+		color: $color-text;
+		font-size: $font-size-cart-summary;
+		line-height: $line-height-none;
+
+		&:first-child {
+			margin-top: $cart-summary-row-top;
+
+			@include lg {
+				margin-top: 0;
+			}
+		}
+
+		& + & {
+			margin-top: $cart-summary-row-gap;
+		}
+
+		&--total {
+			font-size: $font-size-cart-summary-strong;
+			font-weight: $font-weight-bold;
+		}
+
+		& + &--total {
+			margin-top: $cart-summary-line-top;
+			padding-top: $cart-summary-total-top;
+			border-top: $border-width solid $color-cart-separator;
+		}
+
+		// うち消費税（合計にふくまれる分。小さく、合計のすぐ下に）
+		& + &--note {
+			margin-top: $checkout-totals-note-top;
+			color: $color-checkout-label;
+			font-size: $font-size-checkout-hint;
+		}
+	}
+
+	&__term {
+		font-weight: inherit;
+	}
+
+	// 金額（書き方は商品カードの価格と同じ Inter）
+	&__value {
+		margin: 0 0 0 auto;
+		font-family: $font-family-product-latin;
+		text-align: right;
+	}
+
+	&__tax-note {
+		font-family: $font-family-base;
+		font-size: $font-size-tax-note;
+		font-weight: $font-weight-regular;
+	}
+}

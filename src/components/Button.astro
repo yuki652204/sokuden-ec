@@ -6,10 +6,11 @@ interface Props {
 	variant?: 'primary' | 'outline';
 	/**
 	 * 大きさ。sm は高さ 40px の場所用、lg は商品詳細のカート・お気に入り用（高さ 56px）、
-	 * header は PC ヘッダーのログイン用（高さ 40・幅 134・文字 16px）
+	 * header は PC ヘッダーのログイン用（高さ 40・幅 134・文字 16px）、
+	 * form はフォームの送信用（高さ 〜1023px 48・1024px〜 56、文字 16px）
 	 * 絵を付けるときは、文字の前に <svg class="button__icon" aria-hidden="true"> を置く
 	 */
-	size?: 'md' | 'sm' | 'lg' | 'header';
+	size?: 'md' | 'sm' | 'lg' | 'header' | 'form';
 	/** 横幅いっぱいにする */
 	block?: boolean;
 	/** あれば <a>、なければ <button> になる */

@@ -63,15 +63,4 @@
 	&__continue {
 		margin-top: $product-detail-favorite-top;
 	}
-
-	// 読み上げのため、空のときも消さない。空のときは高さ 0
-	&__status {
-		margin: $product-detail-status-top 0 0;
-		color: $color-text;
-		font-size: $font-size-base;
-
-		&:empty {
-			margin-top: 0;
-		}
-	}
 }

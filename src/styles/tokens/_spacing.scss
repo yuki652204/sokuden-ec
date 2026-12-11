@@ -255,3 +255,44 @@ $cart-empty-button-top: 24px; // 「カートに商品がありません」の�
 $cart-empty-button-width-pc: 320px; // 768px〜の「買い物を続ける」の幅（SP は横幅いっぱい）
 $cart-bottom-sp: 57px; // 最後の部品（ボタン）の下からフッターまで（ランキング欄の下と同じ）
 $cart-bottom-pc: 98px;
+
+// 配送先（PR #20）。y は main の上端（ヘッダーの下端）が 0。SP は 〜1023px、PC は 1024px〜
+// カンプのヘッダーの高さは PC 85（実装は 80）・SP 75。カンプの y からその高さを引いた値に合わせる
+$checkout-content-max-width-sp: 560px; // 768〜1023px の本文の最大幅（中央に置く）
+$checkout-form-left-lg: 122px; // フォームの左端
+$checkout-form-width-lg: 404px; // 入力欄とボタンの幅
+$checkout-form-min-gap-lg: 40px; // 狭い PC（1024px など）で、フォームと右の列の背景の間に最低限あける
+$checkout-aside-padding-left-lg: 53px; // 右の列の内側の余白（背景 x 720 → 内容 x 773）
+$checkout-aside-padding-right-lg: 46px;
+$checkout-totals-title-top-sp: 47px; // 「請求金額」の行の上端（ベースライン 64）
+$checkout-totals-note-top: 8px; // 合計の行の下から「うち消費税」の行の上端まで（合計のベースラインから 24）
+$checkout-totals-top-lg: 39px; // PC：最後の商品の画像の下から、請求金額の上の区切り線まで（商品の区切り線と同じ）
+$checkout-totals-row-top-lg: 23px; // PC：区切り線の下から小計の行の上端まで（ベースライン 39）
+$checkout-form-title-top-sp: 47px; // 「うち消費税」の行の下から「配送先」の行の上端まで（ベースライン 286）
+$checkout-form-title-top-lg: 115px; // 「配送先」の行の上端（ベースライン 137。カンプのヘッダーは高さ 85 のため、カンプの y から 85 を引く）
+$checkout-notice-top: 8px; // 見出しの下から「架空の情報を…」の行まで
+$checkout-first-field-top: 14px; // 「架空の情報を…」の下から最初のラベルの行の上端まで
+$checkout-label-input-gap: 12px; // ラベルの行の下から入力欄まで（ベースラインから入力欄の上端まで 13）
+$checkout-input-height-lg: 54px; // 入力欄の高さ（SP は $input-height）
+$checkout-input-radius: $cart-items-frame-radius-sp; // 入力欄の角丸（6）
+$checkout-input-padding-x: 10px; // 入力欄の左右の内側の余白
+$checkout-field-gap-sp: 22px; // 入力欄の下から次のラベルの行の上端まで（ラベルからラベルまで 97）
+$checkout-field-gap-lg: 32px; // 同（113）
+$checkout-hint-top: 8px; // 入力欄の下から説明の文・エラーまで
+$checkout-button-top-sp: 58px; // 最後の欄（電話番号の説明の文）の下からボタンまで
+$checkout-button-top-lg: 65px;
+$checkout-select-arrow-size: 8px; // 都道府県の「∨」の大きさ
+$checkout-select-arrow-right: 16px; // 「∨」の右端の位置
+$checkout-select-padding-right: 40px; // 文字が「∨」に重ならないように
+$checkout-status-top: 16px; // ボタンの下から「お支払いのページは準備中です」まで
+$checkout-items-title-top-sp: 81px; // SP：ボタンの下から「カゴの中の商品」の行の上端まで（ベースライン ＝ ボタンの下 ＋ 98）
+$checkout-items-title-top-lg: 107px; // PC：「カゴの中の商品」の行の上端（ベースライン 129）
+$checkout-items-top-sp: 31px; // SP：見出しの下から商品の枠の上端まで（ベースラインから 32）
+$checkout-items-top-lg: 36px; // PC：見出しの下から最初の商品の画像の上端まで（画像 y 167）
+$checkout-items-padding-y-sp: 24px; // SP の商品の枠の上下の内側の余白
+$checkout-items-padding-x-sp: 18px; // 同、左右（区切り線もこの内側）
+$checkout-item-quantity-top-sp: 30px; // 商品名の行の下から「数量」の行の上端まで（ベースライン 61）
+$checkout-item-quantity-top-lg: 14px; // 同（ベースライン 53）
+$checkout-item-price-top-sp: 12px; // 「数量」の行の下から金額の行の上端まで（ベースライン 88）
+$checkout-select-arrow-angle: 45deg; // 「∨」（右と下の線を回す）
+$checkout-select-arrow-shift: 50%; // 「∨」を上下の中央に置くための移動

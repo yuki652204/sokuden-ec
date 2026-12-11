@@ -11,6 +11,8 @@ export const TAX_RATE_PERCENT = 10;
 /** 1 商品の数量の範囲 */
 export const QUANTITY_MIN = 1;
 export const QUANTITY_MAX = 10;
+/** 送料（円・税込）。今は全国一律で無料 */
+export const SHIPPING_FEE_YEN = 0;
 /** localStorage のキー */
 export const CART_STORAGE_KEY = 'sokuden-cart';
 
@@ -135,9 +137,11 @@ export type CartTotals = {
 	lines: PricedLine[];
 	/** 小計（税込） */
 	subtotal: number;
-	/** うち消費税（小計にふくまれる分。足さない） */
+	/** 送料（税込） */
+	shipping: number;
+	/** うち消費税（合計にふくまれる分。足さない） */
 	tax: number;
-	/** 合計（税込。今は送料などがないため小計と同じ） */
+	/** 合計（税込）＝ 小計 ＋ 送料 */
 	total: number;
 };
 
@@ -148,6 +152,8 @@ export const priceCart = (lines: readonly CartLine[], catalog: Catalog): CartTot
 		return item ? [{ ...line, unitPrice: item.price_yen, amount: item.price_yen * line.quantity }] : [];
 	});
 	const subtotal = priced.reduce((sum, line) => sum + line.amount, 0);
-	const total = subtotal;
-	return { lines: priced, subtotal, tax: includedTax(total), total };
+	// カートが空のときは送料も 0
+	const shipping = priced.length > 0 ? SHIPPING_FEE_YEN : 0;
+	const total = subtotal + shipping;
+	return { lines: priced, subtotal, shipping, tax: includedTax(total), total };
 };

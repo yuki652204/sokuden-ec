@@ -70,3 +70,13 @@ $font-size-cart-item-sp: 16px; // 商品名・金額
 $font-size-cart-item-pc: 18px;
 $font-size-cart-summary: 16px; // 小計・うち消費税
 $font-size-cart-summary-strong: 18px; // 「請求金額」・合計
+
+// 配送先（PR #20）
+$font-size-checkout-title-sp: $font-size-cart-title-sp; // 「配送先」「カゴの中の商品」（18px）
+$font-size-checkout-title-pc: $font-size-cart-title-pc; // 同（24px）
+$font-size-checkout-label: 14.8px; // ラベル（字送り 14.8）
+$line-height-checkout-label: 15px; // ラベルの行の高さ（ベースラインは行の上端から 約 13.95）
+$font-size-checkout-hint: $font-size-base; // 説明の文・エラー・お知らせ（14px）
+$font-size-checkout-input: $font-size-input-sp; // 入力の文字（16px。iPhone で拡大されないように）
+$font-size-checkout-price-sp: 17px; // 商品の金額（SP）
+$font-size-button-form: $font-size-header-login; // フォームの送信ボタン（16px）
