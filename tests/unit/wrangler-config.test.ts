@@ -48,3 +48,8 @@ test('プレビューの D1 は本番の D1 と別', () => {
 test('マイグレーション用の設定には、デプロイに使える項目（main・assets・routes など）を入れない', () => {
 	assert.deepEqual(Object.keys(migrations).sort(), ['compatibility_date', 'd1_databases', 'name']);
 });
+
+test('マイグレーション用の設定の name は、本番の Worker と別（誤ってデプロイしても本番を上書きしない）', () => {
+	assert.equal(migrations.name, 'sokuden-ec-preview-migrations');
+	assert.notEqual(migrations.name, main.name);
+});

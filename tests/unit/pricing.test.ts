@@ -1,7 +1,7 @@
 // src/lib/pricing.ts の単体テスト（画面とサーバーの両方が使う金額の決まり）
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FREE_SHIPPING_THRESHOLD, SHIPPING_FEE, TAX_RATE, formatShippingFee, formatYen, includedTax, priceOrder, shippingFee } from '../../src/lib/pricing.ts';
+import { FREE_SHIPPING_THRESHOLD, SHIPPING_FEE, TAX_RATE, includedTax, priceOrder, shippingFee } from '../../src/lib/pricing.ts';
 
 test('決まった値：送料 800 円、10,000 円以上で無料、税率 10%', () => {
 	assert.equal(SHIPPING_FEE, 800);
@@ -34,9 +34,3 @@ test('消費税は注文ごとに 1 回（明細ごとに切り捨てて足さ�
 	assert.equal(includedTax(0), 0);
 });
 
-test('表示用：3 桁ごとにカンマと「円」、送料 0 円は「無料」', () => {
-	assert.equal(formatYen(10799), '10,799円');
-	assert.equal(formatYen(981), '981円');
-	assert.equal(formatShippingFee(0), '無料');
-	assert.equal(formatShippingFee(800), '800円');
-});

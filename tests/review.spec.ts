@@ -5,7 +5,7 @@ import { ORDER_ID, mockGetOrder, sampleOrder } from './helpers/orders';
 const REVIEW = `/checkout/review/?id=${ORDER_ID}`;
 
 test.describe('ご注文内容の確認', () => {
-	test('GET /api/orders/:id の返事を表示する：商品・金額・お届け先。送料 0 円は「無料」、金額は「18,939円」の形', async ({ page }) => {
+	test('GET /api/orders/:id の返事を表示する：商品・金額・お届け先。送料 0 円は「無料」、金額はカートと同じ「¥18,939」の形', async ({ page }) => {
 		const requested: string[] = [];
 		page.on('request', (r) => r.url().includes('/api/') && requested.push(new URL(r.url()).pathname));
 		await mockGetOrder(page, { status: 200, body: sampleOrder() });
@@ -19,26 +19,26 @@ test.describe('ご注文内容の確認', () => {
 		const rowsOf = (scope: ReturnType<typeof page.locator>) =>
 			scope.locator('.order-review__row').evaluateAll((rows) => rows.map((r) => `${r.querySelector('dt')!.textContent}:${r.querySelector('dd')!.textContent}`));
 		await expect(items.nth(0).getByRole('heading', { level: 3 })).toHaveText('チェーンソー SD466');
-		expect(await rowsOf(items.nth(0))).toEqual(['数量:3', '単価:2,980円', '小計:8,940円']);
-		expect(await rowsOf(items.nth(1))).toEqual(['数量:1', '単価:9,999円', '小計:9,999円']);
+		expect(await rowsOf(items.nth(0))).toEqual(['数量:3', '単価:¥2,980', '小計:¥8,940']);
+		expect(await rowsOf(items.nth(1))).toEqual(['数量:1', '単価:¥9,999', '小計:¥9,999']);
 
 		const amounts = page.getByRole('region', { name: 'お支払い金額' });
-		expect(await rowsOf(amounts)).toEqual(['商品の合計:18,939円', '送料:無料', '合計:18,939円']);
-		await expect(amounts.locator('.order-review__note')).toHaveText('（うち消費税 1,721円）');
+		expect(await rowsOf(amounts)).toEqual(['商品の合計:¥18,939', '送料:無料', '合計:¥18,939']);
+		await expect(amounts.locator('.order-review__note')).toHaveText('（うち消費税 ¥1,721）');
 
 		const shipping = page.getByRole('region', { name: 'お届け先' });
 		expect(await rowsOf(shipping)).toEqual(['氏名:速伝 太郎', '郵便番号:100-0001', '住所:東京都千代田区1-2-3 速伝ビル 101', '電話番号:09012345678']);
 	});
 
-	test('送料が 800 円のときは「800円」', async ({ page }) => {
+	test('送料が 800 円のときは「¥800」', async ({ page }) => {
 		await mockGetOrder(page, {
 			status: 200,
 			body: sampleOrder({ items: [{ lineNo: 1, productId: '01', productName: 'チェーンソー SD466', unitPrice: 9999, quantity: 1, lineAmount: 9999 }], amounts: { subtotal: 9999, shipping: 800, total: 10799, tax: 981 } }),
 		});
 		await page.goto(REVIEW);
-		await expect(page.locator('[data-review-shipping]')).toHaveText('800円');
-		await expect(page.locator('[data-review-total]')).toHaveText('10,799円');
-		await expect(page.locator('[data-review-tax]')).toHaveText('（うち消費税 981円）');
+		await expect(page.locator('[data-review-shipping]')).toHaveText('¥800');
+		await expect(page.locator('[data-review-total]')).toHaveText('¥10,799');
+		await expect(page.locator('[data-review-tax]')).toHaveText('（うち消費税 ¥981）');
 	});
 
 	test('「お支払いへ（準備中）」は押せない。準備中であることは名前で読み上げられる', async ({ page }) => {

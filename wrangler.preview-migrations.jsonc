@@ -3,8 +3,9 @@
 // この DB を上の階層に書いた別のファイルを --config で渡す：
 //   npx wrangler d1 migrations apply PREVIEW_DB --remote --config wrangler.preview-migrations.jsonc
 // （d1 migrations apply の --preview は preview_database_id 用で、previews の DB には当たらない）
+// デプロイには使わない：main・assets を書かず、name も本番の Worker（sokuden-ec）と別にしてある
 {
-	"name": "sokuden-ec",
+	"name": "sokuden-ec-preview-migrations",
 	"compatibility_date": "2026-12-01",
 	"d1_databases": [
 		{

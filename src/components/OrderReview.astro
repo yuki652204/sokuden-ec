@@ -94,7 +94,7 @@ import { CHECKOUT_PATHS } from '../lib/checkout';
 </div>
 
 <script>
-	import { formatShippingFee, formatYen } from '../lib/pricing';
+	import { formatPriceYen, formatShippingFeeYen } from '../lib/format';
 
 	type ReviewItem = { productName: string; unitPrice: number; quantity: number; lineAmount: number };
 	type ReviewOrder = {
@@ -131,15 +131,15 @@ import { CHECKOUT_PATHS } from '../lib/checkout';
 				};
 				fill('[data-review-item-name]', item.productName);
 				fill('[data-review-item-quantity]', String(item.quantity));
-				fill('[data-review-item-unit-price]', formatYen(item.unitPrice));
-				fill('[data-review-item-amount]', formatYen(item.lineAmount));
+				fill('[data-review-item-unit-price]', formatPriceYen(item.unitPrice));
+				fill('[data-review-item-amount]', formatPriceYen(item.lineAmount));
 				return fragment;
 			}),
 		);
-		set('[data-review-subtotal]', formatYen(order.amounts.subtotal));
-		set('[data-review-shipping]', formatShippingFee(order.amounts.shipping));
-		set('[data-review-total]', formatYen(order.amounts.total));
-		set('[data-review-tax]', `（うち消費税 ${formatYen(order.amounts.tax)}）`);
+		set('[data-review-subtotal]', formatPriceYen(order.amounts.subtotal));
+		set('[data-review-shipping]', formatShippingFeeYen(order.amounts.shipping));
+		set('[data-review-total]', formatPriceYen(order.amounts.total));
+		set('[data-review-tax]', `（うち消費税 ${formatPriceYen(order.amounts.tax)}）`);
 		if (order.shipping) {
 			const s = order.shipping;
 			set('[data-review-name]', s.name);
