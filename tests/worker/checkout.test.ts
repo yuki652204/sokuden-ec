@@ -33,7 +33,7 @@ const checkout = (orderId: string, options: { cookie?: string; origin?: string |
 type StripeCall = { method: string; path: string; body: URLSearchParams; idempotencyKey: string | null; authorization: string | null };
 
 /** api.stripe.com への fetch を差し替える。handler が返事を決める */
-const mockStripe = (handler: (call: StripeCall) => { status: number; body: unknown }) => {
+const mockStripe = (handler: (call: StripeCall) => { status: number; body: unknown } | Promise<{ status: number; body: unknown }>) => {
 	const calls: StripeCall[] = [];
 	const original = globalThis.fetch;
 	vi.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
@@ -48,7 +48,7 @@ const mockStripe = (handler: (call: StripeCall) => { status: number; body: unkno
 			authorization: request.headers.get('Authorization'),
 		};
 		calls.push(call);
-		const reply = handler(call);
+		const reply = await handler(call);
 		return new Response(JSON.stringify(reply.body), { status: reply.status, headers: { 'Content-Type': 'application/json', 'Request-Id': 'req_test' } });
 	});
 	return calls;
@@ -83,7 +83,7 @@ describe('POST /api/orders/:id/checkout', () => {
 		const [call] = calls;
 		expect(call.method).toBe('POST');
 		expect(call.path).toBe('/v1/checkout/sessions');
-		expect(call.idempotencyKey).toBe(`checkout:${orderId}:first`);
+		expect(call.idempotencyKey).toBe(`checkout:${orderId}:${call.body.get('expires_at')}`);
 		expect(call.authorization).toBe('Bearer sk_test_vitest_dummy');
 		const b = call.body;
 		expect(b.get('mode')).toBe('payment');
@@ -140,8 +140,99 @@ describe('POST /api/orders/:id/checkout', () => {
 		const response = await checkout(orderId, { cookie });
 		expect(await response.json()).toEqual({ url: 'https://checkout.stripe.com/c/pay/cs_test_next' });
 		expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual(['GET /v1/checkout/sessions/cs_test_old', 'POST /v1/checkout/sessions/cs_test_old/expire', 'POST /v1/checkout/sessions']);
-		expect(calls[2].idempotencyKey).toBe(`checkout:${orderId}:cs_test_old`);
+		expect(calls[2].idempotencyKey).toBe(`checkout:${orderId}:cs_test_old:${calls[2].body.get('expires_at')}`);
 		expect((await orderRow(orderId))?.sid).toBe('cs_test_next');
+	});
+
+	it('1 回目が失敗し、1 分以上あとに押し直す：期限が変わり、Stripe へ送る鍵も前と違う', async () => {
+		const { orderId, cookie } = await createOrder();
+		const minute = (Math.floor(Date.now() / 60_000) + 1) * 60_000;
+		const clock = vi.spyOn(Date, 'now').mockReturnValue(minute + 10_000);
+		// 1 回目の要求の間は失敗させる（SDK は 500 を同じ鍵で自動でもう一度送るので、それも失敗させる）
+		let failing = true;
+		const calls = mockStripe(() => (failing ? { status: 500, body: { error: { type: 'api_error', message: 'x' } } } : { status: 200, body: session('cs_test_retry') }));
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		expect((await checkout(orderId, { cookie })).status).toBe(502);
+		failing = false;
+		clock.mockReturnValue(minute + 75_000);
+		expect((await checkout(orderId, { cookie })).status).toBe(200);
+		const creates = calls.filter((c) => c.path === '/v1/checkout/sessions');
+		expect(creates.length).toBeGreaterThanOrEqual(2);
+		const [first, last] = [creates[0], creates.at(-1)!];
+		expect(last.body.get('expires_at')).not.toBe(first.body.get('expires_at'));
+		expect(last.idempotencyKey).not.toBe(first.idempotencyKey);
+		expect(last.idempotencyKey).toBe(`checkout:${orderId}:${last.body.get('expires_at')}`);
+	});
+
+	it('同じ分のうちの押し直し：送る中身も鍵も同じ', async () => {
+		const { orderId, cookie } = await createOrder();
+		const minute = (Math.floor(Date.now() / 60_000) + 1) * 60_000;
+		const clock = vi.spyOn(Date, 'now').mockReturnValue(minute + 1_000);
+		// 1 回目の要求の間は失敗させる（SDK は 500 を同じ鍵で自動でもう一度送るので、それも失敗させる）
+		let failing = true;
+		const calls = mockStripe(() => (failing ? { status: 500, body: { error: { type: 'api_error', message: 'x' } } } : { status: 200, body: session('cs_test_same') }));
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		expect((await checkout(orderId, { cookie })).status).toBe(502);
+		failing = false;
+		clock.mockReturnValue(minute + 58_000);
+		expect((await checkout(orderId, { cookie })).status).toBe(200);
+		const creates = calls.filter((c) => c.path === '/v1/checkout/sessions');
+		expect(creates.at(-1)!.idempotencyKey).toBe(creates[0].idempotencyKey);
+		expect(creates.at(-1)!.body.toString()).toBe(creates[0].body.toString());
+	});
+
+	it('同じ分に 2 回同時に届く：Stripe が同じセッションを返すので、閉じずに 2 回とも同じ URL', async () => {
+		const { orderId, cookie } = await createOrder();
+		// 同じ鍵には同じセッションを返す（Stripe の Idempotency-Key と同じ動き）
+		const byKey = new Map<string, string>();
+		const calls = mockStripe((call) => {
+			if (call.method === 'GET') return { status: 200, body: session(byKey.values().next().value ?? 'cs_none') };
+			const id = byKey.get(call.idempotencyKey!) ?? `cs_test_${byKey.size + 1}`;
+			byKey.set(call.idempotencyKey!, id);
+			return { status: 200, body: session(id) };
+		});
+		const [a, b] = await Promise.all([checkout(orderId, { cookie }), checkout(orderId, { cookie })]);
+		expect([a.status, b.status]).toEqual([200, 200]);
+		const urls = [await a.json(), await b.json()];
+		expect(urls[0]).toEqual(urls[1]);
+		expect(calls.some((c) => c.path.endsWith('/expire'))).toBe(false);
+		expect(byKey.size).toBe(1);
+	});
+
+	it('保存のとき、ほかの要求が先に別のセッションを保存していた（条件つきの UPDATE が 0 行）：いま作った方を閉じ、保存されている URL を返す', async () => {
+		const { orderId, cookie } = await createOrder();
+		const calls = mockStripe(async (call) => {
+			if (call.method === 'POST' && call.path === '/v1/checkout/sessions') {
+				// Stripe が作っている間に、ほかの要求が先に保存した
+				await env.DB.prepare('UPDATE orders SET stripe_checkout_session_id = ?2, stripe_checkout_expires_at = ?3 WHERE id = ?1').bind(orderId, 'cs_test_saved', nowSec() + 31 * 60).run();
+				return { status: 200, body: session('cs_test_mine') };
+			}
+			if (call.path.endsWith('/expire')) return { status: 200, body: session('cs_test_mine', { status: 'expired' }) };
+			return { status: 200, body: session('cs_test_saved') };
+		});
+		const response = await checkout(orderId, { cookie });
+		expect(response.status).toBe(200);
+		expect(await response.json()).toEqual({ url: 'https://checkout.stripe.com/c/pay/cs_test_saved' });
+		expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual([
+			'POST /v1/checkout/sessions',
+			'POST /v1/checkout/sessions/cs_test_mine/expire',
+			'GET /v1/checkout/sessions/cs_test_saved',
+		]);
+		expect((await orderRow(orderId))?.sid).toBe('cs_test_saved');
+	});
+
+	it('Stripe が idempotency_error を返す：502。ログは event と注文ID だけ', async () => {
+		const { orderId, cookie } = await createOrder();
+		mockStripe(() => ({
+			status: 400,
+			body: { error: { type: 'idempotency_error', message: `Keys for idempotent requests can only be used with the same parameters they were first used with. Try using a key other than 'checkout:${orderId}:x'` } },
+		}));
+		const logs = vi.spyOn(console, 'error').mockImplementation(() => {});
+		const response = await checkout(orderId, { cookie });
+		expect(response.status).toBe(502);
+		expect(await response.json()).toEqual({ error: 'payment_unavailable', message: 'お支払いの画面を開けませんでした。時間をおいてもう一度お試しください' });
+		expect(logs.mock.calls.map((c) => c[0])).toEqual([JSON.stringify({ event: 'checkout_idempotency_error', orderId })]);
+		expect((await orderRow(orderId))?.sid).toBeNull();
 	});
 
 	it('Origin が違う・ない：403（Stripe を呼ばない）', async () => {

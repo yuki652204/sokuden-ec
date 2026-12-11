@@ -69,11 +69,14 @@ export const isReusableSession = (sessionId: string | null, expiresAt: number | 
 	sessionId !== null && expiresAt !== null && expiresAt - nowSeconds >= CHECKOUT_SESSION_REUSE_MARGIN_SECONDS;
 
 /**
- * Stripe の Idempotency-Key。注文ID を入れ、同時に 2 回届いても 1 つしか作らない。
- * 前のセッションが切れて作り直すときは別のキーにする（Stripe はキーを 24 時間覚えていて、同じキーでは作り直せないため）
+ * Stripe の Idempotency-Key。Stripe はキーを 24 時間覚えていて、同じキーで中身が違うと idempotency_error になる。
+ * そのため、中身で変わる値（期限 expires_at。分の区切り）をキーに入れ、中身が変われば別のキーにする。
+ * - 初めて作るとき：checkout:<注文ID>:<expires_at>
+ * - 作り直すとき：checkout:<注文ID>:<前のセッションID>:<expires_at>
+ * 同じ分のうちの二度押しは、中身もキーも同じなので、Stripe が同じセッションを返す
  */
-export const checkoutIdempotencyKey = (orderId: string, previousSessionId: string | null): string =>
-	`checkout:${orderId}:${previousSessionId ?? 'first'}`;
+export const checkoutIdempotencyKey = (orderId: string, previousSessionId: string | null, expiresAt: number): string =>
+	previousSessionId === null ? `checkout:${orderId}:${expiresAt}` : `checkout:${orderId}:${previousSessionId}:${expiresAt}`;
 
 /**
  * Stripe に渡すセッションの中身（mode・言語・明細・送料・戻り先・期限）。
@@ -83,7 +86,8 @@ export const checkoutSessionParams = (
 	order: CheckoutOrder,
 	lines: Extract<CheckoutLines, { ok: true }>,
 	origin: string,
-	nowSeconds: number,
+	/** checkoutExpiresAt で作った期限（Idempotency-Key と同じ値を使う） */
+	expiresAt: number,
 ): Stripe.Checkout.SessionCreateParams => ({
 	mode: 'payment' as const,
 	allowed_payment_method_types: ['card'],
@@ -92,7 +96,7 @@ export const checkoutSessionParams = (
 	...(lines.shippingOptions ? { shipping_options: lines.shippingOptions } : {}),
 	client_reference_id: order.id,
 	metadata: { order_id: order.id },
-	expires_at: checkoutExpiresAt(nowSeconds),
+	expires_at: expiresAt,
 	success_url: `${origin}/checkout/complete/?session_id={CHECKOUT_SESSION_ID}`,
 	cancel_url: `${origin}/checkout/review/`,
 });

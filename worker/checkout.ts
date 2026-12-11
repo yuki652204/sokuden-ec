@@ -7,7 +7,7 @@
  */
 import Stripe from 'stripe';
 import { ORDER_COOKIE_NAME, readCookie, verifyOrderCookieValue } from '../src/lib/order-cookie';
-import { buildCheckoutLines, checkoutIdempotencyKey, checkoutSessionParams, isReusableSession } from '../src/lib/checkout-session';
+import { buildCheckoutLines, checkoutExpiresAt, checkoutIdempotencyKey, checkoutSessionParams, isReusableSession } from '../src/lib/checkout-session';
 import { clientIp, isSameOrigin, json, notFound } from './http';
 
 /** Stripe の API の版（stripe パッケージ 23.3.0 の版。パッケージを上げるときに一緒に見直す） */
@@ -36,6 +36,30 @@ type CheckoutOrderRow = {
 type CheckoutItemRow = { product_name: string; unit_price: number; quantity: number; line_amount: number };
 
 const conflict = (): Response => json({ error: 'not_pending_payment' }, 409);
+
+/**
+ * 保存しようとしたら、ほかの要求が先にセッションを保存していたとき（分の境目をまたいだ二度押しなど）。
+ * いま作ったセッションは閉じ、保存されている方の URL を返す（古い画面と新しい画面の両方で払えないように）。
+ * 同じ分の二度押しで Stripe が同じセッションを返したときは、閉じずにそのまま返す
+ */
+const useSavedSession = async (env: Env, stripe: Stripe, orderId: string, created: Stripe.Checkout.Session): Promise<Response> => {
+	const row = await env.DB.prepare('SELECT status, stripe_checkout_session_id FROM orders WHERE id = ?1')
+		.bind(orderId)
+		.first<{ status: string; stripe_checkout_session_id: string | null }>();
+	const savedId = row?.stripe_checkout_session_id ?? null;
+	if (savedId === created.id && created.url) return json({ url: created.url });
+
+	await stripe.checkout.sessions.expire(created.id);
+	console.log(JSON.stringify({ event: 'checkout_session_duplicate_expired', orderId }));
+	if (!row || row.status !== 'pending_payment') return conflict();
+	if (savedId) {
+		const saved = await stripe.checkout.sessions.retrieve(savedId);
+		if (saved.status === 'complete') return conflict();
+		if (saved.status === 'open' && saved.url) return json({ url: saved.url });
+	}
+	// 保存されている方も使えない（切れている）。押し直してもらう
+	return json({ error: 'payment_unavailable', message: CHECKOUT_UNAVAILABLE_MESSAGE }, 502);
+};
 
 export const createCheckout = async (request: Request, env: Env, orderId: string): Promise<Response> => {
 	// 1. 同じサイトからだけ受け付ける（POST /api/orders と同じ）
@@ -98,19 +122,27 @@ export const createCheckout = async (request: Request, env: Env, orderId: string
 			if (previous.status === 'open') await stripe.checkout.sessions.expire(previousId);
 		}
 
-		// 7. 新しく作る（同時に 2 回届いても、Idempotency-Key で 1 つにまとまる）
-		const params = checkoutSessionParams(checkoutOrder, lines, new URL(request.url).origin, now);
-		const session = await stripe.checkout.sessions.create(params, { idempotencyKey: checkoutIdempotencyKey(orderId, previousId) });
+		// 7. 新しく作る。同じ分のうちの二度押しは、中身も Idempotency-Key も同じなので Stripe が同じセッションを返す
+		const expiresAt = checkoutExpiresAt(now);
+		const params = checkoutSessionParams(checkoutOrder, lines, new URL(request.url).origin, expiresAt);
+		const session = await stripe.checkout.sessions.create(params, { idempotencyKey: checkoutIdempotencyKey(orderId, previousId, expiresAt) });
 		if (!session.url) throw new Error('checkout_session_without_url');
 
-		await env.DB.prepare(
-			"UPDATE orders SET stripe_checkout_session_id = ?2, stripe_checkout_expires_at = ?3 WHERE id = ?1 AND status = 'pending_payment'",
+		// 8. 保存は、保存してあるセッションID が、この要求が読んだ値と同じとき（初めてなら NULL のとき）だけ（IS は NULL どうしも同じとみなす）
+		const saved = await env.DB.prepare(
+			"UPDATE orders SET stripe_checkout_session_id = ?2, stripe_checkout_expires_at = ?3 WHERE id = ?1 AND status = 'pending_payment' AND stripe_checkout_session_id IS ?4",
 		)
-			.bind(orderId, session.id, session.expires_at)
+			.bind(orderId, session.id, session.expires_at, previousId)
 			.run();
+		if (saved.meta.changes === 0) return useSavedSession(env, stripe, orderId, session);
 		console.log(JSON.stringify({ event: 'checkout_session_created', orderId }));
 		return json({ url: session.url });
 	} catch (error) {
+		// 同じキーで中身が違う（ふつうは起きない。キーの作り方がまちがっているときに出る）
+		if (error instanceof Stripe.errors.StripeIdempotencyError) {
+			console.error(JSON.stringify({ event: 'checkout_idempotency_error', orderId }));
+			return json({ error: 'payment_unavailable', message: CHECKOUT_UNAVAILABLE_MESSAGE }, 502);
+		}
 		if (error instanceof Stripe.errors.StripeError) {
 			console.error(JSON.stringify({ event: 'stripe_error', orderId, code: error.code ?? error.type }));
 			return json({ error: 'payment_unavailable', message: CHECKOUT_UNAVAILABLE_MESSAGE }, 502);

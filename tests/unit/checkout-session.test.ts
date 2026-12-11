@@ -41,7 +41,7 @@ test('10,000 円以上：送料なし（shipping_options を付けない）。�
 	assert.equal(lines.shippingOptions, undefined);
 	assert.equal(lines.lineItems.length, 2);
 	assert.equal(sum(lines), 11920);
-	assert.equal('shipping_options' in checkoutSessionParams(order, lines, 'https://shop.example', 1_800_000_000), false);
+	assert.equal('shipping_options' in checkoutSessionParams(order, lines, 'https://shop.example', checkoutExpiresAt(1_800_000_000)), false);
 });
 
 test('unit_amount はすべて整数（円に小数はない）。小数・0・負の単価、数量 0 は作らない', () => {
@@ -70,7 +70,7 @@ test('セッションの中身：mode・カード・日本語・注文ID・戻�
 	const order = orderOf(items);
 	const lines = buildCheckoutLines(order, items);
 	assert.ok(lines.ok);
-	const params = checkoutSessionParams(order, lines, 'https://shop.example', 1_800_000_000);
+	const params = checkoutSessionParams(order, lines, 'https://shop.example', checkoutExpiresAt(1_800_000_000));
 	assert.equal(params.mode, 'payment');
 	assert.deepEqual(params.allowed_payment_method_types, ['card']);
 	assert.equal('payment_method_types' in params, false);
@@ -101,8 +101,17 @@ test('使い回し：期限まで 5 分以上あれば使う。5 分未満・保
 	assert.equal(isReusableSession('cs_1', null, now), false);
 });
 
-test('Idempotency-Key：注文ID を入れる。前のセッションを作り直すときは別のキー', () => {
-	assert.equal(checkoutIdempotencyKey(ID, null), `checkout:${ID}:first`);
-	assert.equal(checkoutIdempotencyKey(ID, 'cs_test_1'), `checkout:${ID}:cs_test_1`);
-	assert.notEqual(checkoutIdempotencyKey(ID, null), checkoutIdempotencyKey(ID, 'cs_test_1'));
+test('Idempotency-Key：注文ID と期限を入れる。作り直すときは前のセッションID も入れる', () => {
+	const exp = checkoutExpiresAt(1_800_000_000);
+	assert.equal(checkoutIdempotencyKey(ID, null, exp), `checkout:${ID}:${exp}`);
+	assert.equal(checkoutIdempotencyKey(ID, 'cs_test_1', exp), `checkout:${ID}:cs_test_1:${exp}`);
+	assert.notEqual(checkoutIdempotencyKey(ID, null, exp), checkoutIdempotencyKey(ID, 'cs_test_1', exp));
+});
+
+test('Idempotency-Key：同じ分のうちは同じキー。1 分以上あとは別のキー（期限が変わり、送る中身も変わるため）', () => {
+	const minute = 1_800_000_000 - (1_800_000_000 % 60);
+	const key = (now: number) => checkoutIdempotencyKey(ID, null, checkoutExpiresAt(now));
+	assert.equal(key(minute), key(minute + 59));
+	assert.notEqual(key(minute), key(minute + 60));
+	assert.notEqual(key(minute + 59), key(minute + 61));
 });
