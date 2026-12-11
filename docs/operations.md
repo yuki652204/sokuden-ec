@@ -5,7 +5,10 @@
 
 ## デプロイの仕組み（Workers Builds）
 
-GitHub に push すると、Cloudflare の Workers Builds がビルドしてデプロイする。手元から本番へデプロイはしない。
+GitHub に push すると、Cloudflare の Workers Builds がビルドしてデプロイする。
+
+- **本番へのデプロイは Workers Builds（main へのマージ）からだけ行う。手元からの `wrangler deploy` はしない**（本番の Deployments に手動デプロイ af9f7e42 が残っていたため。手動で出すと、どのコミットが本番にあるか分からなくなる）
+- 手元で確かめるときは `npx wrangler deploy --dry-run`（アップロードしない）を使う
 
 | 対象 | ブランチ | デプロイのコマンド（ダッシュボードの設定） |
 | --- | --- | --- |

@@ -10,6 +10,7 @@
 ## 運用
 
 - Safari で Cloudflare Access にログインすると「Authentication error」になる（プレビューを Safari で見られない）
+- npm audit の moderate 4件（css-what・css-select。astro → svgo から入る）。overrides で上げるかを別の PR で検討。上げるときは dist の差を確かめる
 
 ## 機能
 
