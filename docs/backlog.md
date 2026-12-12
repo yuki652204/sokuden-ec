@@ -10,13 +10,16 @@
 
 ## 運用
 
+- wrangler の後継の cf コマンドへの移行（wrangler の出力に案内が出ている）。Workers Builds のコマンドと docs/operations.md も合わせて直す
 - npm audit の moderate 4件（css-what・css-select。astro → svgo から入る）。overrides で上げるかを別の PR で検討。上げるときは dist の差を確かめる
 
 ## 機能
 
-- 支払いの確定（PR #27）：webhook で注文を paid にする。切れたセッションは `checkout.session.expired` で扱う
 - 本番で実際にお金を受け取る前に、Stripe の鍵を制限つきの鍵（`rk_live_`。Checkout のセッションの作成・取得・失効だけを許す）に替える
 - Stripe の支払い画面のブランド（ロゴ・色）をサイトに合わせる
+- Stripe の店名（支払い画面に出る名前。今は「sokuden-ec12/12」）を決めて直す
+- Apple Pay と Link を使うか決める（今はカードだけ。`allowed_payment_method_types: ['card']`）
+- 海外のカードで、その国の通貨で表示するか（adaptive pricing）を決める。使うと、webhook の金額の確かめ方（`amount_total`・`currency`）も見直す
 - 在庫（PR-D）：注文のときの仮押さえ、支払わなかった注文の在庫を戻す Cron、在庫数の登録
 - 確認ページのカンプを作ったら、測って作り直す（今は配送先の部品で組んだ仮のページ）
 

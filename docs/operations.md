@@ -89,14 +89,15 @@ ID は秘密ではない（アカウントの権限がないと使えない）�
 | 名前 | 使い道 |
 | --- | --- |
 | `ORDER_COOKIE_SECRET` | 注文の Cookie（`__Host-order`）の署名（HMAC-SHA256） |
-| `STRIPE_SECRET_KEY` | Stripe の API の鍵（Checkout のセッションを作る）。プレビューにはテスト用の鍵、本番には本番の鍵を入れる |
+| `STRIPE_SECRET_KEY` | Stripe の API の鍵（Checkout のセッションを作る・二重の支払いを返金する）。プレビューにはテスト用の鍵、本番には本番の鍵を入れる |
+| `STRIPE_WEBHOOK_SECRET` | Stripe の webhook の署名を確かめる値（`whsec_...`）。本番：Stripe のダッシュボードで `https://hikarinotama.com/api/stripe/webhook` を登録したときに出る値。プレビュー：`stripe listen --print-secret` の値 |
 
 ### 置き場所
 
 | 対象 | 置き場所 | 入れ方 |
 | --- | --- | --- |
-| 本番 | Worker の secret | `npx wrangler secret put ORDER_COOKIE_SECRET`<br>`npx wrangler secret put STRIPE_SECRET_KEY` |
-| プレビュー | Preview base config の secret | `npx wrangler preview base-config secret put ORDER_COOKIE_SECRET`<br>`npx wrangler preview base-config secret put STRIPE_SECRET_KEY` |
+| 本番 | Worker の secret | `npx wrangler secret put ORDER_COOKIE_SECRET`<br>`npx wrangler secret put STRIPE_SECRET_KEY`<br>`npx wrangler secret put STRIPE_WEBHOOK_SECRET` |
+| プレビュー | Preview base config の secret | `npx wrangler preview base-config secret put ORDER_COOKIE_SECRET`<br>`npx wrangler preview base-config secret put STRIPE_SECRET_KEY`<br>`npx wrangler preview base-config secret put STRIPE_WEBHOOK_SECRET`（入れ済み） |
 | ローカル | `.dev.vars`（git に入れない） | `cp .dev.vars.example .dev.vars` して値を入れる |
 
 - どのコマンドも、値はコマンドを動かしたあとに聞かれる。コマンドの引数や履歴に値を残さない
@@ -118,6 +119,38 @@ openssl rand -base64 32
 
 `ORDER_COOKIE_SECRET`：値を入れ替えると、それまでに発行した Cookie はすべて署名が合わなくなる。注文の直後に確認ページを開いている人は「ご注文が見つかりませんでした」になる（注文そのものは D1 に残る）。入れ替えはアクセスの少ないときに行う。
 
+## Stripe の webhook
+
+`POST /api/stripe/webhook`（`worker/webhook.ts`）。署名（`STRIPE_WEBHOOK_SECRET`）を確かめてから、注文の状態を変える。受け取るイベントは次の 4 つ。
+
+| イベント | すること |
+| --- | --- |
+| `checkout.session.completed` | `payment_status` が `paid` なら、注文を `paid` にする（`unpaid` なら何もしない） |
+| `checkout.session.async_payment_succeeded` | 注文を `paid` にする |
+| `checkout.session.async_payment_failed` | 注文を `expired` にする |
+| `checkout.session.expired` | 注文を `expired` にする |
+
+- 本番：Stripe のダッシュボード（Developers → Webhooks）で `https://hikarinotama.com/api/stripe/webhook` を登録し、上の 4 つのイベントを選ぶ。出てきた署名の値を `npx wrangler secret put STRIPE_WEBHOOK_SECRET` で入れる
+- 処理したイベントは `stripe_events`、二重の支払いの返金は `refunds` に残る（どちらも個人情報は入れない）
+
+### プレビューで webhook を確かめる手順
+
+プレビューは Cloudflare Access で守られているので、Stripe CLI の `stripe listen` で、Access のサービストークンのヘッダーを付けて転送する。
+トークンの値は macOS のキーチェーン（`sokuden-cf-access-id`・`sokuden-cf-access-secret`）から読む。値そのものは、コマンドにも文書にも書かない。
+
+```sh
+stripe listen \
+  --forward-to "https://<プレビューの URL>/api/stripe/webhook" \
+  --headers "CF-Access-Client-Id: $(security find-generic-password -s sokuden-cf-access-id -w),CF-Access-Client-Secret: $(security find-generic-password -s sokuden-cf-access-secret -w)" \
+  --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired
+```
+
+1. 上を動かしたまま、プレビューで架空の個人情報だけを使って注文し、「お支払いへ」からテストカード（4242 4242 4242 4242、未来の有効期限、任意の 3 桁の CVC）で払う
+2. `stripe listen` の画面に、`checkout.session.completed` が `[200]` で転送されたと出る
+3. 完了ページに「ご注文ありがとうございました」と注文番号が出て、カートが空になる
+- プレビューの `STRIPE_WEBHOOK_SECRET` は `stripe listen --print-secret` の値（Stripe CLI のログインごとに決まる）。ほかの人の CLI から転送すると署名が合わず 400 になる
+- `stripe trigger checkout.session.completed` で作ったイベントには、こちらの注文ID が入っていないので、200 で無視される（注文は変わらない）
+
 ## 公開の範囲（Cloudflare Access）
 
 | URL | 見られる人 |
@@ -135,11 +168,13 @@ openssl rand -base64 32
 | プレビュー | Cron は動かない（`triggers` は `previews` に書けない）。テストが終わったら、下のコマンドでプレビューの D1 を空にする |
 
 ```sh
-npx wrangler d1 execute sokuden-ec-preview --remote --command "DELETE FROM order_shipping; DELETE FROM order_items; DELETE FROM orders;"
+npx wrangler d1 execute sokuden-ec-preview --remote --command "DELETE FROM order_shipping; DELETE FROM order_items; DELETE FROM orders; DELETE FROM stripe_events; DELETE FROM refunds;"
 ```
 
 - DB の名前が `sokuden-ec-preview` であることを、動かす前に必ず確かめる（`sokuden-ec` にすると本番の注文が消える）
 - プレビューの注文には、もともと架空の個人情報だけを使う（例：山田 太郎、〒100-0001、東京都千代田区千代田1、090-0000-0000）
+- 支払いの画面でお客さまが入れるメールアドレスとカードの情報は Stripe が預かり、D1 には入れない（webhook でも読まない）。7 日で消す決まりは D1 にだけ効き、Stripe に預けた情報には効かない
+- `stripe_events`・`refunds` には個人情報を入れない（イベントID・注文ID・金額などだけ）
 
 ## ログ
 

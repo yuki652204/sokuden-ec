@@ -1,7 +1,7 @@
 @use '../tokens' as *;
 @use '../tools/media' as *;
 
-// お支払いの確認（/checkout/complete/）。カンプなしの仮の画面。ご注文内容の確認と同じ幅・文字・色のトークンで組む
+// お支払いの確認（/checkout/complete/）。カンプなし。ご注文内容の確認と同じ幅・文字・色のトークンで組む
 .checkout-complete {
 	max-width: $checkout-content-max-width-sp + $gutter-home-sp * 2;
 	margin: 0 auto;
@@ -31,8 +31,25 @@
 		line-height: $line-height-body;
 	}
 
-	&__home {
-		width: 100%;
+	// 注文番号（UUID）は長いので、どこでも折り返す
+	&__order-number {
+		margin: $checkout-hint-top 0 0;
+		color: $color-checkout-label;
+		font-size: $font-size-checkout-hint;
+		line-height: $line-height-body;
+		overflow-wrap: anywhere;
+	}
+
+	&__order-number[hidden],
+	&__actions[hidden] {
+		display: none;
+	}
+
+	&__actions {
 		margin-top: $cart-empty-button-top;
+	}
+
+	&__link {
+		width: 100%;
 	}
 }

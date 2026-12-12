@@ -36,6 +36,8 @@ export type CartStore = {
 	add(id: string, quantity: number): AddResult;
 	setQuantity(id: string, quantity: number): void;
 	remove(id: string): void;
+	/** 全部消す（支払いが確定したとき） */
+	clear(): void;
 	/** 変わったときに呼ぶ。最初に 1 回、今の状態で呼ぶ */
 	subscribe(listener: () => void): void;
 };
@@ -90,6 +92,9 @@ const createStore = (): CartStore => {
 		},
 		remove(id) {
 			commit(removeFromCart(lines, id));
+		},
+		clear() {
+			commit([]);
 		},
 		subscribe(listener) {
 			listeners.add(listener);

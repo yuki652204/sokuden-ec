@@ -97,6 +97,7 @@ export const checkoutSessionParams = (
 	client_reference_id: order.id,
 	metadata: { order_id: order.id },
 	expires_at: expiresAt,
-	success_url: `${origin}/checkout/complete/?session_id={CHECKOUT_SESSION_ID}`,
-	cancel_url: `${origin}/checkout/review/`,
+	// 戻り先には注文ID を付ける（ページは GET /api/orders/:id で状態を見る。Cookie の注文でなければ 404）
+	success_url: `${origin}/checkout/complete/?id=${encodeURIComponent(order.id)}&session_id={CHECKOUT_SESSION_ID}`,
+	cancel_url: `${origin}/checkout/review/?id=${encodeURIComponent(order.id)}`,
 });

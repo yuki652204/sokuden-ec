@@ -77,8 +77,8 @@ test('セッションの中身：mode・カード・日本語・注文ID・戻�
 	assert.equal(params.locale, 'ja');
 	assert.equal(params.client_reference_id, ID);
 	assert.deepEqual(params.metadata, { order_id: ID });
-	assert.equal(params.success_url, 'https://shop.example/checkout/complete/?session_id={CHECKOUT_SESSION_ID}');
-	assert.equal(params.cancel_url, 'https://shop.example/checkout/review/');
+	assert.equal(params.success_url, `https://shop.example/checkout/complete/?id=${ID}&session_id={CHECKOUT_SESSION_ID}`);
+	assert.equal(params.cancel_url, `https://shop.example/checkout/review/?id=${ID}`);
 	for (const key of ['automatic_tax', 'shipping_address_collection', 'customer_email', 'phone_number_collection', 'customer_details']) assert.equal(key in params, false, key);
 });
 

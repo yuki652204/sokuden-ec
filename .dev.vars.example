@@ -3,3 +3,4 @@
 # npm run types:worker はこのファイルから名前を読む（.dev.vars がない CI でも同じ型ファイルになる）。
 ORDER_COOKIE_SECRET=
 STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=

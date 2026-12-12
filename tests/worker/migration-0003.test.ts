@@ -45,7 +45,7 @@ const shipping = (id: string) =>
 describe('migrations/0003（orders の作り直し）', () => {
 	it('行・列・索引・外部キーが前後で同じ。CHECK だけが変わり、CASCADE と 7 日で消す処理も前と同じように動く', async () => {
 		// 0001・0002 だけを当て、3 つの表に行を入れる
-		expect(migrations.map((m) => m.name)).toEqual(['0001_create_orders.sql', '0002_add_checkout_session.sql', '0003_orders_status_values.sql']);
+		expect(migrations.slice(0, 3).map((m) => m.name)).toEqual(['0001_create_orders.sql', '0002_add_checkout_session.sql', '0003_orders_status_values.sql']);
 		await applyD1Migrations(db, migrations.slice(0, 2));
 		await db.batch([
 			order('o-recent', NOW - 1 * DAY, { sid: 'cs_test_x', exp: NOW + 1920 }),
@@ -63,7 +63,7 @@ describe('migrations/0003（orders の作り直し）', () => {
 		const before = await snapshot();
 		const tableSqlBefore = await all("SELECT name, sql FROM sqlite_master WHERE type = 'table' AND name IN ('orders', 'order_items', 'order_shipping') ORDER BY name");
 
-		await applyD1Migrations(db, migrations);
+		await applyD1Migrations(db, migrations.slice(0, 3));
 		const after = await snapshot();
 
 		// 件数と全部の列の値、table_info・index_list・foreign_key_list・索引・トリガーが同じ

@@ -16,6 +16,7 @@ export default defineConfig(async () => {
 						ORDER_COOKIE_SECRET: 'test-order-cookie-secret',
 						// Stripe には実際につながない（テストは fetch を差し替える）。本物の鍵ではない
 						STRIPE_SECRET_KEY: 'sk_test_vitest_dummy',
+						STRIPE_WEBHOOK_SECRET: 'whsec_vitest_dummy',
 					},
 					// migration の前後を比べるテストだけが使う D1（migrations を途中まで当ててから試す）
 					d1Databases: ['MIGRATION_TEST_DB'],
