@@ -23,7 +23,17 @@ const createOrder = async (sessionId = `cs_test_${crypto.randomUUID()}`) => {
 	return { orderId, sessionId, cookie: (response.headers.get('Set-Cookie') ?? '').split(';')[0] };
 };
 
-type SessionFields = { id: string; orderId: string; payment_status?: string; amount_total?: number; currency?: string; payment_intent?: string; client_reference_id?: string };
+type SessionFields = {
+	id: string;
+	orderId: string;
+	payment_status?: string;
+	amount_total?: number;
+	currency?: string;
+	payment_intent?: string;
+	client_reference_id?: string;
+	/** metadata.environment。undefined はテストの ENVIRONMENT（production）、null は入れない */
+	environment?: string | null;
+};
 
 const stripeEvent = (type: string, s: SessionFields, id = `evt_${crypto.randomUUID()}`) => ({
 	id,
@@ -37,7 +47,7 @@ const stripeEvent = (type: string, s: SessionFields, id = `evt_${crypto.randomUU
 			id: s.id,
 			object: 'checkout.session',
 			mode: 'payment',
-			metadata: { order_id: s.orderId },
+			metadata: s.environment === null ? { order_id: s.orderId } : { order_id: s.orderId, environment: s.environment ?? 'production' },
 			client_reference_id: s.client_reference_id ?? s.orderId,
 			payment_status: s.payment_status ?? 'paid',
 			amount_total: s.amount_total ?? 9740,
@@ -193,7 +203,83 @@ describe('POST /api/stripe/webhook：状態の変更', () => {
 	});
 });
 
+describe('POST /api/stripe/webhook：ほかの環境のイベント', () => {
+	it('metadata.environment が違う・ない：状態は変わらず、返金も呼ばない。ignored:other_env として記録して 200', async () => {
+		const pending = await createOrder();
+		const paid = await createOrder();
+		await send(stripeEvent('checkout.session.completed', { id: paid.sessionId, orderId: paid.orderId }));
+		const calls = mockStripe(() => ({ status: 200, body: { id: 're_x', object: 'refund', amount: 9740, currency: 'jpy' } }));
+		for (const environment of ['preview', null]) {
+			const events = [
+				stripeEvent('checkout.session.completed', { id: pending.sessionId, orderId: pending.orderId, environment }), // そのままなら paid になるもの
+				stripeEvent('checkout.session.expired', { id: pending.sessionId, orderId: pending.orderId, payment_status: 'unpaid', environment }), // expired になるもの
+				stripeEvent('checkout.session.completed', { id: 'cs_other_env', orderId: paid.orderId, payment_intent: 'pi_other_env', environment }), // 返金になるもの
+			];
+			for (const event of events) {
+				expect((await send(event)).status).toBe(200);
+				expect(await env.DB.prepare('SELECT result FROM stripe_events WHERE event_id = ?1').bind(event.id).first('result')).toBe('ignored:other_env');
+			}
+		}
+		expect(await statusOf(pending.orderId)).toBe('pending_payment');
+		expect(await statusOf(paid.orderId)).toBe('paid');
+		expect(calls).toEqual([]);
+		expect(await refundsOf(paid.orderId)).toEqual([]);
+	});
+});
+
 describe('POST /api/stripe/webhook：二重の支払い', () => {
+	it('2 つのセッションの paid がほぼ同時に来て、片方の UPDATE が 0 行：1 回目は 500 で何も記録しない。やり直しで返金を 1 回だけ呼び、記録が残る', async () => {
+		const { orderId } = await createOrder('cs_test_A');
+		const calls = mockStripe(() => ({ status: 200, body: { id: 're_test_race', object: 'refund', amount: 9740, currency: 'jpy', status: 'succeeded', payment_intent: 'pi_A' } }));
+		const errors = vi.spyOn(console, 'error').mockImplementation(() => {});
+		// cs_test_A の paid が注文を読んだあと、書く前に、もう 1 つのセッション cs_test_B の支払いで注文が paid になった（cs_test_B を記録）
+		const original = env.DB.batch.bind(env.DB);
+		let raced = false;
+		vi.spyOn(env.DB, 'batch').mockImplementation(async (statements) => {
+			if (!raced) {
+				raced = true;
+				await env.DB.prepare("UPDATE orders SET status = 'paid', stripe_checkout_session_id = 'cs_test_B' WHERE id = ?1").bind(orderId).run();
+			}
+			return original(statements);
+		});
+		const eventA = stripeEvent('checkout.session.completed', { id: 'cs_test_A', orderId, payment_intent: 'pi_A' });
+
+		const first = await send(eventA);
+		expect(first.status).toBe(500);
+		expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM stripe_events WHERE event_id = ?1').bind(eventA.id).first('n')).toBe(0);
+		expect(calls).toEqual([]);
+		expect(errors.mock.calls.map((c) => c[0])).toEqual([JSON.stringify({ event: 'webhook_state_changed', orderId, eventId: eventA.id })]);
+
+		// Stripe のやり直し（同じイベント）：注文はもう cs_test_B で paid なので、cs_test_A の支払いは返金する
+		expect((await send(eventA)).status).toBe(200);
+		expect((await send(eventA)).status).toBe(200); // さらにもう 1 回届いても何もしない
+		expect(calls.map((c) => `${c.method} ${c.path} ${c.idempotencyKey}`)).toEqual(['POST /v1/refunds refund:pi_A']);
+		expect(await refundsOf(orderId)).toEqual([expect.objectContaining({ refund_id: 're_test_race', checkout_session_id: 'cs_test_A', payment_intent_id: 'pi_A', event_id: eventA.id })]);
+		expect(await env.DB.prepare('SELECT result FROM stripe_events WHERE event_id = ?1').bind(eventA.id).first('result')).toBe('refunded');
+		expect(await statusOf(orderId)).toBe('paid');
+	});
+
+	it('expired の UPDATE が 0 行のときも、記録せず 500', async () => {
+		const { orderId, sessionId } = await createOrder();
+		vi.spyOn(console, 'error').mockImplementation(() => {});
+		const original = env.DB.batch.bind(env.DB);
+		let raced = false;
+		vi.spyOn(env.DB, 'batch').mockImplementation(async (statements) => {
+			if (!raced) {
+				raced = true;
+				await env.DB.prepare("UPDATE orders SET status = 'paid' WHERE id = ?1").bind(orderId).run();
+			}
+			return original(statements);
+		});
+		const event = stripeEvent('checkout.session.expired', { id: sessionId, orderId, payment_status: 'unpaid' });
+		expect((await send(event)).status).toBe(500);
+		expect(await env.DB.prepare('SELECT COUNT(*) AS n FROM stripe_events WHERE event_id = ?1').bind(event.id).first('n')).toBe(0);
+		expect(await statusOf(orderId)).toBe('paid');
+		// やり直し：paid のあとの expired は無視して記録する
+		expect((await send(event)).status).toBe(200);
+		expect(await env.DB.prepare('SELECT result FROM stripe_events WHERE event_id = ?1').bind(event.id).first('result')).toBe('ignored:already_paid');
+	});
+
 	it('すでに paid の注文に別のセッションの paid：返金を 1 回だけ呼び、記録を残す（同じイベントの 2 回目・別のイベントでも 1 回）', async () => {
 		const { orderId, sessionId } = await createOrder();
 		await send(stripeEvent('checkout.session.completed', { id: sessionId, orderId }));

@@ -1,13 +1,14 @@
 // src/lib/webhook-decision.ts の単体テスト（webhook のイベントで注文をどうするか）
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { decideWebhookAction, summarizeSession, type OrderForWebhook, type SessionEventSummary } from '../../src/lib/webhook-decision.ts';
+import { decideWebhookAction, isOwnEnvironment, summarizeSession, type OrderForWebhook, type SessionEventSummary } from '../../src/lib/webhook-decision.ts';
 
 const ORDER = 'o-1';
 const ev = (type: string, extra: Partial<SessionEventSummary> = {}): SessionEventSummary => ({
 	type,
 	sessionId: 'cs_A',
 	orderId: ORDER,
+	environment: 'production',
 	paymentStatus: 'paid',
 	amountTotal: 9740,
 	currency: 'jpy',
@@ -58,9 +59,26 @@ test('注文ID がない・注文がない・知らないイベントは無視',
 
 test('summarizeSession：metadata.order_id と client_reference_id が同じときだけ注文ID を読む。メールアドレスなどは取り出さない', () => {
 	const base = { id: 'cs_A', payment_status: 'paid', amount_total: 9740, currency: 'jpy', payment_intent: 'pi_A', customer_details: { email: 'a@example.com' } };
-	const s = summarizeSession('checkout.session.completed', { ...base, metadata: { order_id: ORDER }, client_reference_id: ORDER });
-	assert.deepEqual(s, { type: 'checkout.session.completed', sessionId: 'cs_A', orderId: ORDER, paymentStatus: 'paid', amountTotal: 9740, currency: 'jpy', paymentIntentId: 'pi_A' });
+	const s = summarizeSession('checkout.session.completed', { ...base, metadata: { order_id: ORDER, environment: 'preview' }, client_reference_id: ORDER });
+	assert.deepEqual(s, {
+		type: 'checkout.session.completed',
+		sessionId: 'cs_A',
+		orderId: ORDER,
+		environment: 'preview',
+		paymentStatus: 'paid',
+		amountTotal: 9740,
+		currency: 'jpy',
+		paymentIntentId: 'pi_A',
+	});
+	assert.equal(summarizeSession('x', { ...base, metadata: { order_id: ORDER }, client_reference_id: ORDER }).environment, null);
 	assert.equal(summarizeSession('x', { ...base, metadata: { order_id: ORDER }, client_reference_id: 'o-2' }).orderId, null);
 	assert.equal(summarizeSession('x', { ...base, metadata: {}, client_reference_id: ORDER }).orderId, null);
 	assert.equal(summarizeSession('x', { ...base, metadata: { order_id: ORDER }, client_reference_id: ORDER, payment_intent: { id: 'pi_X' } }).paymentIntentId, 'pi_X');
+});
+
+test('isOwnEnvironment：metadata.environment が自分の ENVIRONMENT と同じときだけ true（ないときは false）', () => {
+	assert.equal(isOwnEnvironment({ environment: 'production' }, 'production'), true);
+	assert.equal(isOwnEnvironment({ environment: 'preview' }, 'production'), false);
+	assert.equal(isOwnEnvironment({ environment: 'production' }, 'preview'), false);
+	assert.equal(isOwnEnvironment({ environment: null }, 'production'), false);
 });

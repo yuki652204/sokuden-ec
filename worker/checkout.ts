@@ -115,7 +115,7 @@ export const createCheckout = async (request: Request, env: Env, orderId: string
 
 		// 7. 新しく作る。同じ分のうちの二度押しは、中身も Idempotency-Key も同じなので Stripe が同じセッションを返す
 		const expiresAt = checkoutExpiresAt(now);
-		const params = checkoutSessionParams(checkoutOrder, lines, new URL(request.url).origin, expiresAt);
+		const params = checkoutSessionParams(checkoutOrder, lines, new URL(request.url).origin, expiresAt, env.ENVIRONMENT);
 		const session = await stripe.checkout.sessions.create(params, { idempotencyKey: checkoutIdempotencyKey(orderId, previousId, expiresAt) });
 		if (!session.url) throw new Error('checkout_session_without_url');
 

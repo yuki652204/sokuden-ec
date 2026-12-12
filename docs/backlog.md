@@ -10,6 +10,7 @@
 
 ## 運用
 
+- webhook で、D1 の失敗そのもので 500 になることのテスト（今は、返金のエラー・状態の変更が 0 行のときの 500 だけを確かめている）
 - wrangler の後継の cf コマンドへの移行（wrangler の出力に案内が出ている）。Workers Builds のコマンドと docs/operations.md も合わせて直す
 - npm audit の moderate 4件（css-what・css-select。astro → svgo から入る）。overrides で上げるかを別の PR で検討。上げるときは dist の差を確かめる
 

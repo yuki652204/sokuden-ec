@@ -41,7 +41,7 @@ test('10,000 円以上：送料なし（shipping_options を付けない）。�
 	assert.equal(lines.shippingOptions, undefined);
 	assert.equal(lines.lineItems.length, 2);
 	assert.equal(sum(lines), 11920);
-	assert.equal('shipping_options' in checkoutSessionParams(order, lines, 'https://shop.example', checkoutExpiresAt(1_800_000_000)), false);
+	assert.equal('shipping_options' in checkoutSessionParams(order, lines, 'https://shop.example', checkoutExpiresAt(1_800_000_000), 'production'), false);
 });
 
 test('unit_amount はすべて整数（円に小数はない）。小数・0・負の単価、数量 0 は作らない', () => {
@@ -70,13 +70,13 @@ test('セッションの中身：mode・カード・日本語・注文ID・戻�
 	const order = orderOf(items);
 	const lines = buildCheckoutLines(order, items);
 	assert.ok(lines.ok);
-	const params = checkoutSessionParams(order, lines, 'https://shop.example', checkoutExpiresAt(1_800_000_000));
+	const params = checkoutSessionParams(order, lines, 'https://shop.example', checkoutExpiresAt(1_800_000_000), 'production');
 	assert.equal(params.mode, 'payment');
 	assert.deepEqual(params.allowed_payment_method_types, ['card']);
 	assert.equal('payment_method_types' in params, false);
 	assert.equal(params.locale, 'ja');
 	assert.equal(params.client_reference_id, ID);
-	assert.deepEqual(params.metadata, { order_id: ID });
+	assert.deepEqual(params.metadata, { order_id: ID, environment: 'production' });
 	assert.equal(params.success_url, `https://shop.example/checkout/complete/?id=${ID}&session_id={CHECKOUT_SESSION_ID}`);
 	assert.equal(params.cancel_url, `https://shop.example/checkout/review/?id=${ID}`);
 	for (const key of ['automatic_tax', 'shipping_address_collection', 'customer_email', 'phone_number_collection', 'customer_details']) assert.equal(key in params, false, key);

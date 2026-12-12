@@ -132,6 +132,9 @@ openssl rand -base64 32
 
 - 本番：Stripe のダッシュボード（Developers → Webhooks）で `https://hikarinotama.com/api/stripe/webhook` を登録し、上の 4 つのイベントを選ぶ。出てきた署名の値を `npx wrangler secret put STRIPE_WEBHOOK_SECRET` で入れる
 - 処理したイベントは `stripe_events`、二重の支払いの返金は `refunds` に残る（どちらも個人情報は入れない）
+- **プレビューと本番は同じ Stripe のサンドボックスを使う**ので、プレビューで払った知らせが本番の webhook にも届く。そのため、Checkout のセッションの `metadata.environment` に、作った Worker の `ENVIRONMENT`（`production`・`preview`）を入れておく。webhook は、`metadata.environment` が自分の `ENVIRONMENT` と違う（ない場合も含む）イベントを、注文を探す前に `ignored:other_env` として記録し、200 を返す（返金も状態の変更もしない）
+- 知らない注文のイベントは、記録して 200 を返し、返金しない。ほかの環境の注文（環境の印がない古いセッションなど）を、まちがって返金しないため
+- 注文を読んでから書くまでに、ほかの処理が注文を変えていた（状態の変更が 0 行）ときは、イベントを記録せず 500 を返す。Stripe があとでやり直し、そのときの注文の状態で決め直す（もう paid なら、二重の支払いとして返金する）
 
 ### プレビューで webhook を確かめる手順
 

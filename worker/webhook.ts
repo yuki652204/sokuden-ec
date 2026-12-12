@@ -7,7 +7,7 @@
  * - ログに出すのは注文ID・イベントID・やったこと・エラーの種類だけ（氏名・住所・電話番号・メールアドレスは出さない）
  */
 import Stripe from 'stripe';
-import { decideWebhookAction, summarizeSession, type OrderForWebhook, type WebhookAction } from '../src/lib/webhook-decision';
+import { decideWebhookAction, isOwnEnvironment, summarizeSession, type OrderForWebhook, type WebhookAction } from '../src/lib/webhook-decision';
 import { errorKind, json, readBodyLimited } from './http';
 import { createStripe } from './stripe';
 
@@ -29,6 +29,11 @@ export const duplicateRefundParams = (paymentIntentId: string, orderId: string, 
 /** 返金の Idempotency-Key（1 つの支払いは 1 回だけ返金する） */
 export const refundIdempotencyKey = (paymentIntentId: string): string => `refund:${paymentIntentId}`;
 
+/** 注文を読んでから書くまでに、ほかの処理が状態を変えていた */
+class StateChangedError extends Error {
+	override name = 'StateChangedError';
+}
+
 type OrderRow = { status: string; total_amount: number; stripe_checkout_session_id: string | null };
 
 const insertEvent = (db: D1Database, eventId: string, type: string, orderId: string | null, result: string, now: number) =>
@@ -46,14 +51,19 @@ const apply = async (env: Env, event: Stripe.Event, orderId: string | null, sess
 		case 'paid':
 		case 'expired': {
 			const status = action.kind;
-			const [, update] = await db.batch([
-				record(status),
+			// 状態の変更が 1 行だったときだけイベントを記録する（changes() は同じ batch の直前の文の行数）
+			const [, inserted] = await db.batch([
 				db
 					.prepare("UPDATE orders SET status = ?2 WHERE id = ?1 AND status = 'pending_payment' AND stripe_checkout_session_id = ?3")
 					.bind(orderId, status, sessionId),
+				db
+					.prepare('INSERT INTO stripe_events (event_id, type, order_id, result, received_at) SELECT ?1, ?2, ?3, ?4, ?5 WHERE changes() = 1')
+					.bind(event.id, event.type, orderId, status, now),
 			]);
-			// 読んでから書くまでに、ほかのイベントが状態を変えていた（条件つきなので何も変わっていない）
-			return update.meta.changes === 1 ? status : `${status}_skipped`;
+			// 読んでから書くまでに、ほかの処理が注文を変えていた（条件つきなので何も変わっていない）。
+			// 記録せずに 500 を返し、Stripe にやり直してもらう（やり直しでは今の注文の状態で決め直す。もう paid なら返金の道を通る）
+			if (inserted.meta.changes !== 1) throw new StateChangedError();
+			return status;
 		}
 		case 'refund': {
 			const already = await db.prepare('SELECT refund_id FROM refunds WHERE payment_intent_id = ?1').bind(action.paymentIntentId).first('refund_id');
@@ -122,6 +132,13 @@ export const handleStripeWebhook = async (request: Request, env: Env): Promise<R
 	}
 	const summary = summarizeSession(event.type, event.data.object as Stripe.Checkout.Session);
 
+	// ほかの環境（プレビュー・本番）で作ったセッションのイベントは、注文を探す前に無視する（返金も状態の変更もしない）
+	if (!isOwnEnvironment(summary, env.ENVIRONMENT)) {
+		await env.DB.batch([insertEvent(env.DB, event.id, event.type, summary.orderId, 'ignored:other_env', nowSeconds())]);
+		log('webhook_processed', { orderId: summary.orderId, eventId: event.id, result: 'ignored:other_env' });
+		return json({ received: true });
+	}
+
 	const row = summary.orderId
 		? await env.DB.prepare('SELECT status, total_amount, stripe_checkout_session_id FROM orders WHERE id = ?1').bind(summary.orderId).first<OrderRow>()
 		: null;
@@ -134,6 +151,10 @@ export const handleStripeWebhook = async (request: Request, env: Env): Promise<R
 		else log('webhook_processed', { orderId: summary.orderId, eventId: event.id, result });
 		return json({ received: true });
 	} catch (error) {
+		if (error instanceof StateChangedError) {
+			console.error(JSON.stringify({ event: 'webhook_state_changed', orderId: summary.orderId, eventId: event.id }));
+			return json({ error: 'state_changed' }, 500);
+		}
 		// 同じイベントがほぼ同時に 2 回届き、もう片方が先に記録した（PRIMARY KEY で失敗する）
 		if (await isProcessed(env.DB, event.id)) return json({ received: true });
 		if (error instanceof Stripe.errors.StripeError) {
