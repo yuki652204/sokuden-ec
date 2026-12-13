@@ -6,6 +6,9 @@
  * - D1・Stripe が失敗したときは 500（Stripe があとでやり直す）
  * - 在庫（worker/inventory.ts）：paid は押さえた分を sold にする。押さえていない（戻したあと・予約がない）ときは押さえ直し、
  *   押さえられなければ二重の支払いと同じ道で返金する。expired・async_payment_failed は押さえた分を戻す。どれも状態の変更と同じ batch
+ * - 2 段決済（PR #31）：completed・async_payment_succeeded では、payment_status は見ずに PaymentIntent を Stripe から読み直し、
+ *   worker/payment.ts で capture・cancel する。確定済み（succeeded：2 段にする前のセッション）のときだけ、今までの道（paid・返金）を通る。
+ *   capture_pending・cancel_pending:* と記録したイベントは、やり直しで続きから進める
  * - ログに出すのは注文ID・イベントID・やったこと・エラーの種類だけ（氏名・住所・電話番号・メールアドレスは出さない）
  */
 import Stripe from 'stripe';
@@ -13,6 +16,9 @@ import { decideWebhookAction, isOwnEnvironment, summarizeSession, type OrderForW
 import { isStockShortageError } from '../src/lib/inventory';
 import { errorKind, json, readBodyLimited } from './http';
 import { expiredEventOrder, markSoldStatement, paidEventGuard, releaseStatements, reserveStatements } from './inventory';
+import { isPendingResult, viewPaymentIntent } from '../src/lib/payment-decision';
+import { PaymentNotSettledError, PaymentStateChangedError, settlePayment } from './payment';
+import { readEventResult } from './payment-store';
 import { createStripe } from './stripe';
 
 /** 本文の上限。Checkout Session のイベントは数 KB〜数十 KB（明細は入らない）。余裕を見て 256KB */
@@ -49,8 +55,8 @@ type OrderRow = { status: string; total_amount: number; stripe_checkout_session_
 const insertEvent = (db: D1Database, eventId: string, type: string, orderId: string | null, result: string, now: number) =>
 	db.prepare('INSERT INTO stripe_events (event_id, type, order_id, result, received_at) VALUES (?1, ?2, ?3, ?4, ?5)').bind(eventId, type, orderId, result, now);
 
-const isProcessed = async (db: D1Database, eventId: string): Promise<boolean> =>
-	(await db.prepare('SELECT 1 AS n FROM stripe_events WHERE event_id = ?1').bind(eventId).first('n')) !== null;
+/** 2 段決済で PaymentIntent を読み直すイベント（お金を受け取ったかもしれない知らせ） */
+const PAYMENT_EVENT_TYPES: readonly string[] = ['checkout.session.completed', 'checkout.session.async_payment_succeeded'];
 
 /**
  * 返金して記録する（二重の支払い・在庫が足りず押さえ直せなかった支払い）。1 つの支払いは 1 回だけ（refunds の記録と Idempotency-Key）。
@@ -141,6 +147,45 @@ const apply = async (env: Env, event: Stripe.Event, orderId: string | null, sess
 	}
 };
 
+/**
+ * お金を受け取ったかもしれない知らせ（completed・async_payment_succeeded）。PaymentIntent を Stripe から読み直して決める。
+ * 確定済み（succeeded）は今までの道（apply）へ。payment_status は見ない（succeeded なら払われている）
+ */
+const settleFromEvent = async (
+	env: Env,
+	event: Stripe.Event,
+	summary: ReturnType<typeof summarizeSession>,
+	orderId: string,
+	order: OrderForWebhook,
+	existing: string | null,
+): Promise<string> => {
+	const now = nowSeconds();
+	if (summary.paymentIntentId === null) {
+		await env.DB.batch([insertEvent(env.DB, event.id, event.type, orderId, 'ignored:no_payment_intent', now)]);
+		return 'ignored:no_payment_intent';
+	}
+	const stripe = createStripe(env.STRIPE_SECRET_KEY);
+	const pi = viewPaymentIntent(await stripe.paymentIntents.retrieve(summary.paymentIntentId));
+	const result = await settlePayment(
+		env.DB,
+		stripe,
+		{
+			eventId: event.id,
+			type: event.type,
+			orderId,
+			sessionId: summary.sessionId,
+			sessionAmountTotal: summary.amountTotal,
+			sessionCurrency: summary.currency,
+			order: { status: order.status, totalAmount: order.totalAmount, sessionId: order.sessionId },
+			pi,
+			existing,
+		},
+		now,
+	);
+	if (result !== 'legacy') return result;
+	return apply(env, event, orderId, summary.sessionId, decideWebhookAction({ ...summary, paymentStatus: 'paid', paymentIntentId: pi.id }, order), now);
+};
+
 export const handleStripeWebhook = async (request: Request, env: Env): Promise<Response> => {
 	const signature = request.headers.get('Stripe-Signature');
 	if (!signature) return json({ error: 'invalid_signature' }, 400);
@@ -166,8 +211,9 @@ export const handleStripeWebhook = async (request: Request, env: Env): Promise<R
 		return json({ error: 'invalid_signature' }, 400);
 	}
 
-	// 同じイベントの 2 回目は何もしない
-	if (await isProcessed(env.DB, event.id)) {
+	// 同じイベントの 2 回目は何もしない。ただし 2 段決済の途中（capture_pending・cancel_pending:*）なら続きから進める
+	const existing = await readEventResult(env.DB, event.id);
+	if (existing !== null && !isPendingResult(existing)) {
 		log('webhook_duplicate_event', { eventId: event.id });
 		return json({ received: true });
 	}
@@ -191,20 +237,30 @@ export const handleStripeWebhook = async (request: Request, env: Env): Promise<R
 		? await env.DB.prepare('SELECT status, total_amount, stripe_checkout_session_id FROM orders WHERE id = ?1').bind(summary.orderId).first<OrderRow>()
 		: null;
 	const order: OrderForWebhook | null = row ? { status: row.status, totalAmount: row.total_amount, sessionId: row.stripe_checkout_session_id } : null;
-	const action = decideWebhookAction(summary, order);
 
 	try {
-		const result = await apply(env, event, summary.orderId, summary.sessionId, action, nowSeconds());
+		let result: string;
+		if (summary.orderId !== null && order !== null && PAYMENT_EVENT_TYPES.includes(event.type)) {
+			result = await settleFromEvent(env, event, summary, summary.orderId, order, existing);
+		} else {
+			result = await apply(env, event, summary.orderId, summary.sessionId, decideWebhookAction(summary, order), nowSeconds());
+		}
 		if (result === 'amount_mismatch') console.error(JSON.stringify({ event: 'webhook_amount_mismatch', orderId: summary.orderId, eventId: event.id }));
 		else log('webhook_processed', { orderId: summary.orderId, eventId: event.id, result });
 		return json({ received: true });
 	} catch (error) {
-		if (error instanceof StateChangedError) {
+		if (error instanceof StateChangedError || error instanceof PaymentStateChangedError) {
 			console.error(JSON.stringify({ event: 'webhook_state_changed', orderId: summary.orderId, eventId: event.id }));
 			return json({ error: 'state_changed' }, 500);
 		}
-		// 同じイベントがほぼ同時に 2 回届き、もう片方が先に記録した（PRIMARY KEY で失敗する）
-		if (await isProcessed(env.DB, event.id)) return json({ received: true });
+		if (error instanceof PaymentNotSettledError) {
+			console.error(JSON.stringify({ event: 'webhook_payment_not_settled', orderId: summary.orderId, eventId: event.id }));
+			return json({ error: 'payment_not_settled' }, 500);
+		}
+		// 同じイベントがほぼ同時に 2 回届き、もう片方が先に記録した（PRIMARY KEY で失敗する）。
+		// 2 段決済の途中の記録（capture_pending・cancel_pending:*）は、終わっていないので 500 にして、やり直しで続きを進める
+		const after = await readEventResult(env.DB, event.id);
+		if (after !== null && !isPendingResult(after)) return json({ received: true });
 		if (error instanceof Stripe.errors.StripeError) {
 			console.error(JSON.stringify({ event: 'webhook_stripe_error', orderId: summary.orderId, eventId: event.id, code: error.code ?? error.type }));
 			return json({ error: 'stripe_error' }, 500);

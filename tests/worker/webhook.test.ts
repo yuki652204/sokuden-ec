@@ -75,7 +75,13 @@ const statusOf = (orderId: string) => env.DB.prepare('SELECT status FROM orders 
 const eventCount = async () => (await env.DB.prepare('SELECT COUNT(*) AS n FROM stripe_events').first<number>('n')) ?? 0;
 const refundsOf = async (orderId: string) => (await env.DB.prepare('SELECT * FROM refunds WHERE order_id = ?1').bind(orderId).all()).results;
 
-/** api.stripe.com への fetch を差し替える（返金だけ使う） */
+/**
+ * PaymentIntent を読み直したときの status（2 段決済：webhook は payment_status ではなく PaymentIntent で決める）。
+ * このファイルは 2 段にする前の支払い（確定済み：succeeded）の道を試すので、既定は succeeded
+ */
+const piStatus = new Map<string, string>();
+
+/** api.stripe.com への fetch を差し替える（返金を使う。PaymentIntent の読み直しは calls に入れずに答える） */
 const mockStripe = (reply: (path: string) => { status: number; body: unknown }) => {
 	const calls: { method: string; path: string; body: URLSearchParams; idempotencyKey: string | null }[] = [];
 	const original = globalThis.fetch;
@@ -83,6 +89,11 @@ const mockStripe = (reply: (path: string) => { status: number; body: unknown }) 
 		const request = new Request(input, init);
 		const url = new URL(request.url);
 		if (url.hostname !== 'api.stripe.com') return original(input, init);
+		if (request.method === 'GET' && url.pathname.startsWith('/v1/payment_intents/')) {
+			const id = url.pathname.replace('/v1/payment_intents/', '');
+			const body = { id, object: 'payment_intent', status: piStatus.get(id) ?? 'succeeded', amount: 9740, amount_capturable: 0, currency: 'jpy' };
+			return new Response(JSON.stringify(body), { status: 200, headers: { 'Content-Type': 'application/json', 'Request-Id': 'req_test' } });
+		}
 		calls.push({ method: request.method, path: url.pathname, body: new URLSearchParams(await request.text()), idempotencyKey: request.headers.get('Idempotency-Key') });
 		const r = reply(url.pathname);
 		return new Response(JSON.stringify(r.body), { status: r.status, headers: { 'Content-Type': 'application/json', 'Request-Id': 'req_test' } });
@@ -90,7 +101,12 @@ const mockStripe = (reply: (path: string) => { status: number; body: unknown }) 
 	return calls;
 };
 
-beforeEach(setPlentyOfStock);
+beforeEach(async () => {
+	await setPlentyOfStock();
+	piStatus.clear();
+	// 既定：PaymentIntent の読み直しだけに答える（ほかの Stripe の API は 404）
+	mockStripe(() => ({ status: 404, body: { error: { type: 'invalid_request_error', message: 'not mocked' } } }));
+});
 
 afterEach(() => {
 	vi.restoreAllMocks();
@@ -150,11 +166,22 @@ describe('POST /api/stripe/webhook：状態の変更', () => {
 		expect(text).not.toContain('山田');
 	});
 
-	it('completed（unpaid）は何もしない。あとの async_payment_succeeded で paid', async () => {
+	it('completed で、読み直した PaymentIntent がまだ払われていない（requires_action）：何もしない。あとの async_payment_succeeded（succeeded）で paid', async () => {
 		const { orderId, sessionId } = await createOrder();
-		await send(stripeEvent('checkout.session.completed', { id: sessionId, orderId, payment_status: 'unpaid' }));
+		const pi = `pi_${sessionId}`;
+		piStatus.set(pi, 'requires_action');
+		const completed = stripeEvent('checkout.session.completed', { id: sessionId, orderId, payment_status: 'unpaid' });
+		expect((await send(completed)).status).toBe(200);
 		expect(await statusOf(orderId)).toBe('pending_payment');
+		expect(await env.DB.prepare('SELECT result FROM stripe_events WHERE event_id = ?1').bind(completed.id).first('result')).toBe('ignored:unexpected_pi_status');
+		piStatus.set(pi, 'succeeded');
 		await send(stripeEvent('checkout.session.async_payment_succeeded', { id: sessionId, orderId }));
+		expect(await statusOf(orderId)).toBe('paid');
+	});
+
+	it('payment_status には頼らない：completed が unpaid でも、読み直した PaymentIntent が succeeded なら paid', async () => {
+		const { orderId, sessionId } = await createOrder();
+		expect((await send(stripeEvent('checkout.session.completed', { id: sessionId, orderId, payment_status: 'unpaid' }))).status).toBe(200);
 		expect(await statusOf(orderId)).toBe('paid');
 	});
 

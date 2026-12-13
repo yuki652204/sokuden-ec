@@ -124,10 +124,12 @@ export const getOrder = async (request: Request, env: Env, id: string): Promise<
 	const cookieOrderId = await verifyOrderCookieValue(env.ORDER_COOKIE_SECRET, readCookie(request.headers.get('Cookie'), ORDER_COOKIE_NAME), nowSeconds());
 	if (!cookieOrderId || cookieOrderId !== id) return notFound(head);
 
-	const [orderResult, itemsResult, shippingResult] = await env.DB.batch([
+	const [orderResult, itemsResult, shippingResult, canceledResult] = await env.DB.batch([
 		env.DB.prepare('SELECT id, status, subtotal_amount, shipping_fee, total_amount, tax_amount, created_at, pii_deleted_at FROM orders WHERE id = ?1').bind(id),
 		env.DB.prepare('SELECT line_no, product_id, product_name, unit_price, quantity, line_amount FROM order_items WHERE order_id = ?1 ORDER BY line_no').bind(id),
 		env.DB.prepare('SELECT name, postal_code, prefecture, city, address_line, tel FROM order_shipping WHERE order_id = ?1').bind(id),
+		// 2 段決済で、在庫がなくなって支払いを取り消した注文か（完了ページの文に使う。記録 canceled:out_of_stock から出す）
+		env.DB.prepare("SELECT 1 AS n FROM stripe_events WHERE order_id = ?1 AND result = 'canceled:out_of_stock' LIMIT 1").bind(id),
 	]);
 	const order = (orderResult.results as OrderRow[])[0];
 	if (!order) return notFound(head);
@@ -137,6 +139,8 @@ export const getOrder = async (request: Request, env: Env, id: string): Promise<
 		{
 			orderId: order.id,
 			status: order.status,
+			/** 支払いを取り消した理由（expired の注文で、在庫がなくなって取り消したときだけ 'out_of_stock'。ほかは null） */
+			paymentCanceledReason: order.status === 'expired' && canceledResult.results.length > 0 ? 'out_of_stock' : null,
 			createdAt: order.created_at,
 			items: (itemsResult.results as ItemRow[]).map((item) => ({
 				lineNo: item.line_no,

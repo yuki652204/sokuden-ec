@@ -71,15 +71,21 @@ export const isReusableSession = (sessionId: string | null, expiresAt: number | 
 /**
  * Stripe の Idempotency-Key。Stripe はキーを 24 時間覚えていて、同じキーで中身が違うと idempotency_error になる。
  * そのため、中身で変わる値（期限 expires_at。分の区切り）をキーに入れ、中身が変われば別のキーにする。
- * - 初めて作るとき：checkout:<注文ID>:<expires_at>
- * - 作り直すとき：checkout:<注文ID>:<前のセッションID>:<expires_at>
- * 同じ分のうちの二度押しは、中身もキーも同じなので、Stripe が同じセッションを返す
+ * - 初めて作るとき：checkout:v2:<注文ID>:<expires_at>
+ * - 作り直すとき：checkout:v2:<注文ID>:<前のセッションID>:<expires_at>
+ * 同じ分のうちの二度押しは、中身もキーも同じなので、Stripe が同じセッションを返す。
+ * v2：2 段決済（PR #31）で送る引数（payment_intent_data）が増えたので、前の版のキー（checkout:<注文ID>:…）と分ける。
+ * 送る引数を変えるときは、この印を上げる
  */
+export const CHECKOUT_IDEMPOTENCY_VERSION = 'v2';
+
 export const checkoutIdempotencyKey = (orderId: string, previousSessionId: string | null, expiresAt: number): string =>
-	previousSessionId === null ? `checkout:${orderId}:${expiresAt}` : `checkout:${orderId}:${previousSessionId}:${expiresAt}`;
+	previousSessionId === null
+		? `checkout:${CHECKOUT_IDEMPOTENCY_VERSION}:${orderId}:${expiresAt}`
+		: `checkout:${CHECKOUT_IDEMPOTENCY_VERSION}:${orderId}:${previousSessionId}:${expiresAt}`;
 
 /**
- * Stripe に渡すセッションの中身（mode・言語・明細・送料・戻り先・期限）。
+ * Stripe に渡すセッションの中身（mode・言語・明細・送料・戻り先・期限・2 段決済）。
  * 戻り値の型を Stripe の型にしておく（オブジェクトをそのまま返すので、Stripe の型にない引数は型の検査で見つかる）
  */
 export const checkoutSessionParams = (
@@ -102,6 +108,9 @@ export const checkoutSessionParams = (
 	client_reference_id: order.id,
 	metadata: { order_id: order.id, environment },
 	expires_at: expiresAt,
+	// 2 段決済（PR #31）：カードは押さえる（オーソリ）だけにし、在庫を sold にできてから webhook が capture する。
+	// PaymentIntent にも注文ID と環境を付ける（戻すときに、Stripe の検索で requires_capture の支払いを環境ごとに出すため）
+	payment_intent_data: { capture_method: 'manual', metadata: { order_id: order.id, environment } },
 	// 戻り先には注文ID を付ける（ページは GET /api/orders/:id で状態を見る。Cookie の注文でなければ 404）
 	success_url: `${origin}/checkout/complete/?id=${encodeURIComponent(order.id)}&session_id={CHECKOUT_SESSION_ID}`,
 	cancel_url: `${origin}/checkout/review/?id=${encodeURIComponent(order.id)}`,

@@ -37,6 +37,7 @@ type StripeCall = { method: string; path: string; idempotencyKey: string | null 
 /**
  * api.stripe.com への fetch を差し替える。
  * - POST /v1/checkout/sessions：createSession が返事を決める（既定は、送られた expires_at の開いたセッション）
+ * - GET /v1/payment_intents/:id：確定済み（succeeded）の支払いを返す（2 段にする前の支払い）
  * - POST /v1/refunds：返金を作ったことにする
  */
 const mockStripe = (options: { createSession?: () => { status: number; body: unknown } } = {}) => {
@@ -64,6 +65,11 @@ const mockStripe = (options: { createSession?: () => { status: number; body: unk
 			const created = { id, object: 'checkout.session', status: 'open', url: `https://checkout.stripe.com/c/pay/${id}`, expires_at: Number(body.get('expires_at')) };
 			sessions.set(id, created);
 			return reply(200, created);
+		}
+		// 2 段決済（PR #31）：webhook は PaymentIntent を読み直す。このファイルは 2 段にする前の支払い（確定済み：succeeded）の道を試す
+		if (url.pathname.startsWith('/v1/payment_intents/') && request.method === 'GET') {
+			const id = url.pathname.replace('/v1/payment_intents/', '');
+			return reply(200, { id, object: 'payment_intent', status: 'succeeded', amount: 0, amount_capturable: 0, currency: 'jpy' });
 		}
 		if (url.pathname === '/v1/refunds') return reply(200, { id: `re_${crypto.randomUUID()}`, object: 'refund', amount: 3780, currency: 'jpy', status: 'succeeded' });
 		return reply(404, { error: { type: 'invalid_request_error', message: 'not mocked' } });

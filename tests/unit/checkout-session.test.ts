@@ -101,10 +101,12 @@ test('使い回し：期限まで 5 分以上あれば使う。5 分未満・保
 	assert.equal(isReusableSession('cs_1', null, now), false);
 });
 
-test('Idempotency-Key：注文ID と期限を入れる。作り直すときは前のセッションID も入れる', () => {
+test('Idempotency-Key：版の印 v2・注文ID・期限を入れる。作り直すときは前のセッションID も入れる', () => {
 	const exp = checkoutExpiresAt(1_800_000_000);
-	assert.equal(checkoutIdempotencyKey(ID, null, exp), `checkout:${ID}:${exp}`);
-	assert.equal(checkoutIdempotencyKey(ID, 'cs_test_1', exp), `checkout:${ID}:cs_test_1:${exp}`);
+	assert.equal(checkoutIdempotencyKey(ID, null, exp), `checkout:v2:${ID}:${exp}`);
+	assert.equal(checkoutIdempotencyKey(ID, 'cs_test_1', exp), `checkout:v2:${ID}:cs_test_1:${exp}`);
+	// 2 段決済の前の版のキー（checkout:<注文ID>:<期限>）とは重ならない（引数が違うので、同じキーだと idempotency_error になる）
+	assert.notEqual(checkoutIdempotencyKey(ID, null, exp), `checkout:${ID}:${exp}`);
 	assert.notEqual(checkoutIdempotencyKey(ID, null, exp), checkoutIdempotencyKey(ID, 'cs_test_1', exp));
 });
 
