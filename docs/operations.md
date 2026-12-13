@@ -86,7 +86,7 @@ ID は秘密ではない（アカウントの権限がないと使えない）�
 
 ## 在庫（PR #30）
 
-表は `inventory`（商品ごとの在庫）と `inventory_reservations`（注文ごとの押さえ。reserved／sold／released）。`migrations/0005_inventory.sql` で足した（今ある表は変えていない）。
+表は `inventory`（商品ごとの在庫）と `inventory_reservations`（注文ごとの押さえ。reserved／sold／released）。`migrations/0005_inventory.sql` で足した（今ある表は変えていない）。最初の在庫はほとんど 5。`migrations/0006_demo_stock.sql` で、販売中の SD0516（09）を 1、446SD（08）を 0 にした（0005 で 1・0 にした 550SD・SG2540 は販売中でないため 5 に戻した）。
 
 | いつ | すること | どこ |
 | --- | --- | --- |
@@ -149,7 +149,7 @@ npx wrangler d1 time-travel info DB
    ```sh
    # 見つける（読むだけ）。kind ごとに、注文ID・商品・数が出る
    npx wrangler d1 execute DB --remote --file scripts/inventory/find-unsynced.sql
-   # 直す（5 つの文。1 回の batch で動かす）
+   # 直す（6 つの文）。途中で止まったら、もう一度全部流す
    npx wrangler d1 execute DB --remote --file scripts/inventory/fix-unsynced.sql
    # もう一度見つける：0 行になっていること
    npx wrangler d1 execute DB --remote --file scripts/inventory/find-unsynced.sql
@@ -159,8 +159,12 @@ npx wrangler d1 time-travel info DB
    - `paid_still_reserved`：押さえたあと、戻している間に払われた → sold にする（在庫は引いてある）
    - `closed_still_reserved`：押さえたあと、戻している間に期限切れになった → 在庫を戻し、released にする
    - 支払い待ちの reserved は直さない（もう一度出したあと、webhook と cron が決める）
-   - 戻している間に売りすぎていると、直す SQL は `CHECK (stock >= 0)` 違反で失敗し、何も変わらない。見つける SQL で足りない商品を確かめ、在庫を足すか、お客さまに連絡して返金するかを決めてから、もう一度動かす
-   - 直す SQL を 1 回の batch で動かすことは、`tests/worker/inventory-reconcile.test.ts` で確かめた。`wrangler d1 execute --file` が 5 つの文を 1 つのトランザクションで動かすかは**未確認**。動かす前に bookmark を取り、動かしたあと「もう一度見つける」が 0 行になったことを確かめる
+   - **途中で止まったら、もう一度全部流す**。直す SQL は、`wrangler d1 execute --file` が全部を 1 つのトランザクションで動かすことに頼らない。どの文も、1 つだけ動いても、何回動いても同じ結果になる（冪等）。在庫と予約の行は 1 つの文では同時に変えられないので、印（`updated_at` の負の値：予約の行 -1＝引く分・-3＝戻す分、在庫の行 -2＝もう入れた）で手順をつなぎ、同じ分を二度入れない
+   - 印が残っている間は、見つける SQL に `pending_rows`・`pending_stock` が出る。もう一度全部流せば消える。見つける SQL が 0 行になるまで流す
+   - 動かすのは、戻している間（古いコードが動き、在庫の表に書かない間）。もう一度出したあとに動かさない（新しいコードが在庫の `updated_at` を書き換え、印が消えるため）
+   - 戻している間に売りすぎていると、4 つ目の文が `CHECK (stock >= 0)` 違反で止まる（在庫は変わらない。印は残る）。見つける SQL で足りない商品を確かめ、在庫を足すか、お客さまに連絡して返金するかを決めてから、もう一度全部流す
+   - `tests/worker/inventory-reconcile.test.ts` で、2 回流しても同じ・最初の k 文で止まってから流し直す・どの文を 1 つだけ（2 回）流しても在庫が二重に変わらない・売りすぎのときを確かめた
+   - 動かす前に bookmark を取る
 
 ## 秘密の値
 

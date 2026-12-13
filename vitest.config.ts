@@ -20,7 +20,7 @@ export default defineConfig(async () => {
 					},
 					// migration の前後を比べるテストだけが使う D1（migrations を途中まで当ててから試す）
 					// 0004・0005 のテストは、それぞれ自分の D1 に、その番号までの migration だけを当てる（あとで表を足しても落ちないように）
-					d1Databases: ['MIGRATION_TEST_DB', 'MIGRATION_0004_DB', 'MIGRATION_0005_DB'],
+					d1Databases: ['MIGRATION_TEST_DB', 'MIGRATION_0004_DB', 'MIGRATION_0005_DB', 'MIGRATION_0006_DB'],
 				},
 			}),
 		],
