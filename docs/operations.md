@@ -99,6 +99,7 @@ ID は秘密ではない（アカウントの権限がないと使えない）�
 - **排他制御**：D1 には BEGIN／COMMIT や `SELECT … FOR UPDATE` がない。在庫を変える書き込みは必ず 1 回の `DB.batch()` にまとめる（batch 全体が 1 つのトランザクション）。在庫は条件を付けずに引き（`stock = stock - 数`）、足りなければ `CHECK (stock >= 0)`（名前 `inventory_stock_nonnegative`）の違反で batch 全体が戻る。数は SQL の中で決める（読んだ数を JavaScript で判断してから書かない）
 - 在庫の行がない商品を押さえようとすると、外部キーの違反で 500 になる（409 にはしない）。商品を `products.json` に足したら、在庫の行も migration で足す（`tests/worker/migration-0005.test.ts` が入れ忘れを見つける）
 - 画面の在庫（`GET /api/inventory`）は目安。決めるのは「お支払いへ」の batch
+- PR #31 から、新しいセッションの支払いは 2 段（押さえる → 在庫を sold → capture）。上の「webhook の paid」の行（押さえ直せなければ返金）は、2 段にする前のセッション（確定済み：`succeeded`）のときだけ通る。2 段の支払いで在庫がなければ、返金ではなく取り消す（下の「2 段決済」）
 
 ### 在庫の数を変える
 
@@ -166,6 +167,89 @@ npx wrangler d1 time-travel info DB
    - `tests/worker/inventory-reconcile.test.ts` で、2 回流しても同じ・最初の k 文で止まってから流し直す・どの文を 1 つだけ（2 回）流しても在庫が二重に変わらない・売りすぎのときを確かめた
    - 動かす前に bookmark を取る
 
+## 2 段決済（PR #31）
+
+カードは「お支払いへ」のあとで押さえる（オーソリ）だけにし、在庫を sold にできてから売上を確定する（capture）。在庫がなければ取り消す（cancel）。取り消しは返金と違い、お客さまのカードに請求が出ない。Checkout のセッションに `payment_intent_data.capture_method = manual` と、PaymentIntent の `metadata`（`order_id`・`environment`）を付ける（`src/lib/checkout-session.ts`。Idempotency-Key は `checkout:v2:…`）。
+
+**判断の元**：署名を確かめた `checkout.session.completed`（か cron が見つけた注文）と、Stripe から読み直した PaymentIntent の `status`・`amount_capturable`・`currency`。`payment_status` には頼らない（manual capture のセッションの completed は、払ったあとでも `payment_status` が `unpaid`。2026-12-13 にサンドボックスで確かめた。そのときの PaymentIntent は `requires_capture`、`amount_capturable` は合計と同じ）。
+
+| 読み直した PaymentIntent | 注文 | すること | 記録（`stripe_events.result`） |
+| --- | --- | --- | --- |
+| `requires_capture` | 支払い待ち・同じセッション・額と通貨が合う | 1 回の batch で「capture_pending と記録＋予約を sold（戻していたら押さえ直す）」→ capture（`capture:<pi>`）→ 1 回の batch で「注文を paid＋記録を paid」 | `capture_pending` → `paid` |
+| `requires_capture` | 上の batch が `CHECK (stock >= 0)` 違反（在庫を確定できない） | cancel（`cancel:<pi>`、理由 `abandoned`）→ 注文を expired、押さえた在庫を戻す | `cancel_pending:out_of_stock` → `canceled:out_of_stock`（完了ページに「在庫がなくなったため、お支払いを取り消しました。カードへの請求はありません」） |
+| `requires_capture` | 押さえた額・通貨、セッションの額・通貨のどれかが注文と違う | cancel → 注文を expired、在庫を戻す。ログ `webhook_amount_mismatch` | `cancel_pending:amount_mismatch` → `amount_mismatch` |
+| `requires_capture` | もう paid の注文・記録していないセッション（二重の支払い） | cancel（理由 `duplicate`）。注文は変えない。返金はしない | `canceled:duplicate_payment` |
+| `requires_capture` | expired の注文 | cancel。注文は変えない | `canceled:order_closed` |
+| `succeeded` | 2 段にする前に作ったセッション | 今までの道（paid・在庫を押さえ直せなければ返金・二重の支払いは返金） | `paid`・`refunded:out_of_stock`・`refunded` など |
+| `succeeded` | 記録が `capture_pending`（capture のあとで止まった） | capture しない（二重の請求にしない）。注文を paid にするだけ | `paid` |
+| `canceled` | 支払い待ち・同じセッション（cron・7 日の期限で取り消された） | 注文を expired、押さえた在庫（sold も）を戻す | `canceled:payment_intent` |
+| `processing` | — | 500（Stripe のやり直しを待つ。カードだけなので、ふつうは来ない） | なし |
+| それ以外（`requires_action` など） | — | 記録だけして 200。cron が見直す | `ignored:unexpected_pi_status` |
+
+- **cancel は `requires_capture` のときだけ**。Checkout が作った PaymentIntent は、それ以外の状態では直接 cancel できない（Stripe の API の説明）。確定済み（`succeeded`）のお金を戻すのは返金だけ
+- **続きから進める**：capture か cancel が一時的に失敗したら 500 を返す。記録は `capture_pending`（在庫は sold のまま）か `cancel_pending:<理由>` で残る。Stripe のやり直し（同じイベント）では、PaymentIntent を読み直して続きだけを進める（在庫の batch はもう一度動かさない）
+- **Stripe は同じ Idempotency-Key に、1 回目の答えを 24 時間返し続ける（500 も）**。1 回目の capture に Stripe が 500 を返して答えを保存すると、24 時間は webhook のやり直しも cron も同じ 500 になり、注文は支払い待ち（在庫は sold）のまま止まる。カードの押さえの期限（ふつう 7 日）には間に合うので、鍵は `capture:<pi>` のままにした。二重の請求は「先に読み直して、`succeeded` なら capture しない」で防ぐ。Stripe が処理を始める前の失敗（429・つながらない）は保存されないので、次のやり直しで進む。ログ `webhook_stripe_error`（`code`）が同じ注文で 24 時間続いていたら、この状態
+- 足したイベントはない。本番の送り先（we_1Um1I5H3P3TOm1rn2vD5GwhV）は今の 4 つのまま。押さえたことは completed と同時に分かり（サンドボックスで確かめた）、capture と cancel はこちらから呼ぶので、`payment_intent.*` の知らせは要らない。7 日の期限より前に cron が片付ける
+- ログ：`webhook_processed`（`result` に上の記録）、`webhook_payment_not_settled`（processing）、`payment_captured_order_not_pending`（capture できたのに注文が支払い待ちでない。人が見る）
+
+### 取り残しの掃除（cron）
+
+毎時 0 分の cron（`worker/index.ts` の scheduled → `worker/payment.ts` の `settleStaleAuthorizations`）。
+
+- 対象は D1 から探す（Stripe の一覧の API は使わない）：completed を受け取ってから 1 時間以上たち、注文が支払い待ちで、記録が `capture_pending`・`cancel_pending:*`・`ignored:unpaid`（ロールバック中の前のコードが残したもの）・`ignored:unexpected_pi_status` のもの。古い順に **1 回 20 件まで**
+- 1 件につき、セッションを PaymentIntent ごと読み直し（1 回）、capture か cancel（1 回）。**Stripe を呼ぶのは 1 回 40 回まで**。残りは次の cron
+- `requires_capture`：在庫を sold にできれば capture、できなければ cancel（上の表と同じ）。`canceled`：注文を expired にして在庫を戻す。`succeeded` で記録が `capture_pending`：paid にする。それ以外は飛ばしてログ `payment_settle_skipped`（人が見る）
+- ログ：`payment_settled`（1 件ごと）、`payment_settle_summary`（件数）、`payment_settle_failed`（1 件の失敗。ほかは続ける）
+
+### 押さえたままの支払いを見る
+
+```sh
+# completed を受け取ったのに、注文が支払い待ちのもの（読むだけ）。記録と予約も出る
+npx wrangler d1 execute DB --remote --file scripts/payments/find-uncaptured.sql
+# Stripe で、押さえたままの支払い（本番の分）。プレビューは environment を preview に
+stripe payment_intents search --query "status:'requires_capture' AND metadata['environment']:'production'"
+```
+
+Stripe の検索は、新しい支払いが出るまで 1 分ほど遅れることがある。`metadata` に `order_id` があるのは PR #31 のあとで作ったセッションの支払いだけ。
+
+### PR #31 を戻す手順
+
+1. **コードを戻す**：GitHub で PR #31 を Revert する PR を出して、マージする（GitOps）。急ぐときは `npx wrangler rollback` のあと、必ず Revert の PR もマージして main と本番を合わせる。migration は足していないので、D1 は戻さない
+2. **戻している間に起きること**：今の main（4f6033e）のコードは、manual capture のセッションの completed（`payment_status` は `unpaid`）を `ignored:unpaid` と記録して **200 を返す**。Stripe は送り直さないので、**注文は支払い待ち、予約は reserved のまま残る**。main の cron は completed を受け取った注文の予約を戻さない。PR #31 のコードが `capture_pending` と記録したイベントの送り直しも、main は処理済みとして 200 を返す（sold のまま）。どれも capture されないので、お客さまに請求は出ない。押さえは 7 日ほどで Stripe が取り消す（この 3 つは、main のコードの worktree で確かめた）
+   - Revert の前に作られ、まだ払われていないセッションも manual のまま。払われると上と同じになる
+3. **押さえたままの支払いを、人が capture か cancel する**（戻している間、毎日）
+
+   ```sh
+   # 見つける（読むだけ）
+   stripe payment_intents search --query "status:'requires_capture' AND metadata['environment']:'production'"
+   npx wrangler d1 execute DB --remote --file scripts/payments/find-uncaptured.sql
+   ```
+
+   PaymentIntent の `metadata.order_id` で注文を突き合わせ、在庫を見て決める（`scripts/inventory/find-reservations.sql`）。注文の合計と `amount_capturable` が同じことも確かめる。
+
+   ```sh
+   # 在庫がある：capture する（鍵は PR #31 のコードと同じ。もう一度出したあとに同じ鍵で呼ばれても二重にならない）
+   stripe payment_intents capture pi_... -i "capture:pi_..."
+   # 在庫がない・額が違う：cancel する
+   stripe payment_intents cancel pi_... -d cancellation_reason=abandoned -i "cancel:pi_..."
+   ```
+
+   そのあと D1 を合わせる（本人が行う。どの文も、何回流しても同じ結果になる）。
+
+   ```sh
+   # capture した注文：paid にする（予約と在庫は、あとの fix-unsynced.sql が sold に合わせる）
+   npx wrangler d1 execute DB --remote --command "UPDATE orders SET status = 'paid' WHERE id = '<注文ID>' AND status = 'pending_payment'"
+   # cancel した注文：sold になっていた予約を reserved に戻してから、注文を expired にする（在庫は、あとの fix-unsynced.sql が戻す）
+   npx wrangler d1 execute DB --remote --command "UPDATE inventory_reservations SET status = 'reserved' WHERE order_id = '<注文ID>' AND status = 'sold'"
+   npx wrangler d1 execute DB --remote --command "UPDATE orders SET status = 'expired' WHERE id = '<注文ID>' AND status = 'pending_payment'"
+   # 予約と在庫を合わせる（PR #30 の手順 4. と同じ。途中で止まったら、もう一度全部流す）
+   npx wrangler d1 execute DB --remote --file scripts/inventory/fix-unsynced.sql
+   npx wrangler d1 execute DB --remote --file scripts/inventory/find-unsynced.sql
+   ```
+
+   - cancel した注文の完了ページは「期限が切れた」の文になる（取り消しの理由の記録は main のコードが読まないため）
+4. **もう一度出したあと**：記録が `ignored:unpaid` で注文が支払い待ちのものは、cron が 1 時間以上たったものから capture か cancel する。手で capture・cancel した支払いは、cron が読み直して `succeeded`・`canceled` を見る（`succeeded` は飛ばしてログに出すので、上の 3. で注文を paid にしておく）
+
 ## 秘密の値
 
 | 名前 | 使い道 |
@@ -207,8 +291,8 @@ openssl rand -base64 32
 
 | イベント | すること |
 | --- | --- |
-| `checkout.session.completed` | `payment_status` が `paid` なら、注文を `paid` にする（`unpaid` なら何もしない） |
-| `checkout.session.async_payment_succeeded` | 注文を `paid` にする |
+| `checkout.session.completed` | `payment_status` は見ずに、PaymentIntent を Stripe から読み直して決める（下の「2 段決済」）。押さえたまま（`requires_capture`）なら在庫を sold にしてから capture して `paid`。確定済み（`succeeded`：2 段にする前のセッション）なら、今までどおり `paid` にする |
+| `checkout.session.async_payment_succeeded` | completed と同じく PaymentIntent を読み直して決める（カードだけなので、ふつうは届かない） |
 | `checkout.session.async_payment_failed` | 注文を `expired` にする |
 | `checkout.session.expired` | 注文を `expired` にする |
 

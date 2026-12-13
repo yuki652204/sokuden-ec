@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { axe } from './helpers/a11y';
+import { axe, contrastOf } from './helpers/a11y';
 import { ORDER_ID, mockCheckout, mockGetOrder, sampleOrder } from './helpers/orders';
 
 // 在庫の表示（PR #30）。test:a11y は静的なファイルの server で動くため、GET /api/inventory は page.route で返す
@@ -15,30 +15,6 @@ const mockInventory = async (page: Page, stocks: Record<string, number> = STOCKS
 };
 
 const violations = async (page: Page) => (await axe(page).analyze()).violations.map((v) => `${v.id}（${v.impact}）: ${v.nodes.map((n) => n.target.join(' ')).join(' / ')}`);
-
-/** 文字と背景の色の比（WCAG 2.1）。背景は要素か、いちばん近い親の background-color */
-const contrastOf = (page: Page, selector: string) =>
-	page.locator(selector).first().evaluate((el) => {
-		const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
-		const lum = (rgb: number[]) => {
-			const [r, g, b] = rgb.map((v) => {
-				const s = v / 255;
-				return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-			});
-			return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-		};
-		// 背景が透明なら、親をたどって最初の色を使う（なければ白）
-		let bg = 'rgb(255, 255, 255)';
-		for (let node: Element | null = el; node; node = node.parentElement) {
-			const c = getComputedStyle(node).backgroundColor;
-			if (c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c)) {
-				bg = c;
-				break;
-			}
-		}
-		const [a, b] = [lum(parse(getComputedStyle(el).color)), lum(parse(bg))].sort((x, y) => y - x);
-		return (a + 0.05) / (b + 0.05);
-	});
 
 test.describe('在庫の表示', () => {
 	for (const width of [375, 1440]) {

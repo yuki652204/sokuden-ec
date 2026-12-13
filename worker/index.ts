@@ -8,7 +8,8 @@
  * - POST /api/orders/:id/checkout（Stripe Checkout のセッションを作り、支払い画面の URL を返す）
  * - GET・HEAD /api/inventory（商品ごとの在庫。画面の目安で、決めるのは「お支払いへ」の batch）
  * - POST /api/stripe/webhook（Stripe の webhook。署名を確かめて、支払いの確定・期限切れ・二重の支払いの返金を行う）
- * - scheduled（1 時間ごと）：作成から 7 日を過ぎた注文の個人情報を消す。期限を過ぎた在庫の予約を戻す
+ * - scheduled（1 時間ごと）：作成から 7 日を過ぎた注文の個人情報を消す。期限を過ぎた在庫の予約を戻す。
+ *   2 段決済で押さえたまま 1 時間以上たった支払いを capture か cancel する（worker/payment.ts）
  *
  * console.log に出すのは注文ID とエラーの種類だけ（リクエストの本文・ヘッダー・個人情報は出さない）。
  * 型（Env）は npx wrangler types で作る worker-configuration.d.ts。
@@ -18,6 +19,8 @@ import { createCheckout } from './checkout';
 import { createOrder, getOrder } from './orders';
 import { listInventory, releaseStaleReservations } from './inventory';
 import { deleteExpiredPii } from './retention';
+import { settleStaleAuthorizations } from './payment';
+import { createStripe } from './stripe';
 import { handleStripeWebhook } from './webhook';
 
 const ORDER_PATH = /^\/api\/orders\/([^/]+)$/;
@@ -77,12 +80,19 @@ export default {
 
 	async scheduled(controller, env): Promise<void> {
 		const now = Math.floor(controller.scheduledTime / 1000);
-		// 片方が失敗しても、もう片方は動かす
-		const [pii, stock] = await Promise.allSettled([deleteExpiredPii(env.DB, now), releaseStaleReservations(env.DB, now)]);
+		// どれかが失敗しても、ほかは動かす
+		const [pii, stock, payments] = await Promise.allSettled([
+			deleteExpiredPii(env.DB, now),
+			releaseStaleReservations(env.DB, now),
+			settleStaleAuthorizations(env.DB, createStripe(env.STRIPE_SECRET_KEY), now),
+		]);
 		if (pii.status === 'rejected') console.error(JSON.stringify({ event: 'pii_cleanup_failed', kind: errorKind(pii.reason) }));
 		if (stock.status === 'rejected') console.error(JSON.stringify({ event: 'stock_cleanup_failed', kind: errorKind(stock.reason) }));
 		else if (stock.value > 0) console.log(JSON.stringify({ event: 'stock_released', count: stock.value }));
+		if (payments.status === 'rejected') console.error(JSON.stringify({ event: 'payment_settle_cleanup_failed', kind: errorKind(payments.reason) }));
+		else if (payments.value.checked > 0) console.log(JSON.stringify({ event: 'payment_settle_summary', ...payments.value }));
 		if (pii.status === 'rejected') throw pii.reason;
 		if (stock.status === 'rejected') throw stock.reason;
+		if (payments.status === 'rejected') throw payments.reason;
 	},
 } satisfies ExportedHandler<Env>;

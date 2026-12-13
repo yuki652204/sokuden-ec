@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
-import { expectTargetSize, runAxe } from './helpers/a11y';
+import { contrastOf, expectTargetSize, runAxe } from './helpers/a11y';
 import { ORDER_ID, sampleOrder } from './helpers/orders';
 
 // Stripe の支払い画面から戻るページ。状態は GET /api/orders/:id で見る（ここでは page.route で返す）
@@ -82,6 +82,19 @@ test.describe('お支払いの確認（/checkout/complete/）', () => {
 		});
 	}
 
+	test('2 段決済で在庫がなくなり取り消した注文（expired ＋ paymentCanceledReason: out_of_stock）：請求がない旨を読み上げ、カートに戻るリンク。カートは消さない', async ({ page }) => {
+		await page.route('**/api/orders/*', (route) =>
+			route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...sampleOrder({ status: 'expired' }), paymentCanceledReason: 'out_of_stock' }) }),
+		);
+		await openWithCart(page);
+		await expect(status(page)).toHaveAttribute('aria-live', 'polite');
+		await expect(status(page)).toHaveText('在庫がなくなったため、お支払いを取り消しました。カードへの請求はありません');
+		await expect(page.locator('main').getByRole('link', { name: 'カートに戻る' })).toHaveAttribute('href', '/cart');
+		await expect(page.getByText('ご注文ありがとうございました')).toHaveCount(0);
+		expect(await contrastOf(page, '[data-complete-message]')).toBeGreaterThanOrEqual(4.5);
+		expect(await cartInStorage(page)).toBe(CART);
+	});
+
 	test('id がない：注文の API に問い合わせず「ご注文が見つかりませんでした」。カートは消さない', async ({ page }) => {
 		const requests: string[] = [];
 		// 商品カードの在庫（/api/inventory）は数えない。確かめるのは注文の API だけ
@@ -119,7 +132,7 @@ test.describe('お支払いの確認（/checkout/complete/）', () => {
 	});
 
 	for (const width of [375, 1440]) {
-		test(`axe・押せる範囲（${width}px、paid・expired・時間がかかっている）`, async ({ page }) => {
+		test(`axe・押せる範囲（${width}px、paid・expired・在庫がなくなって取り消した）`, async ({ page }) => {
 			await page.setViewportSize({ width, height: 900 });
 			await mockStatuses(page, ['paid']);
 			await page.goto(COMPLETE);
@@ -135,6 +148,17 @@ test.describe('お支払いの確認（/checkout/complete/）', () => {
 			violations = await runAxe(page);
 			expect(violations, violations.join('\n')).toEqual([]);
 			await expectTargetSize(page.locator('main').getByRole('link', { name: 'カートに戻る' }), 44);
+
+			// 在庫がなくなって取り消した注文
+			await page.unroute('**/api/orders/*');
+			await page.route('**/api/orders/*', (route) =>
+				route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ...sampleOrder({ status: 'expired' }), paymentCanceledReason: 'out_of_stock' }) }),
+			);
+			await page.reload();
+			await expect(status(page)).toContainText('お支払いを取り消しました');
+			violations = await runAxe(page);
+			expect(violations, violations.join('\n')).toEqual([]);
+			expect(await contrastOf(page, '[data-complete-message]')).toBeGreaterThanOrEqual(4.5);
 		});
 	}
 });

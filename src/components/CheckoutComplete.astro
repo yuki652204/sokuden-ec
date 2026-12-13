@@ -9,6 +9,7 @@ import { CHECKOUT_PATHS } from '../lib/checkout';
 	- paid：注文番号と「ご注文ありがとうございました」。このときにカートを空にする
 	- pending_payment：2 秒おきに最大 5 回見直す。変わらなければ、時間がかかっている旨を出す
 	- expired・見つからない：カートに戻るリンク
+	- 在庫がなくなって支払いを取り消した（2 段決済。expired で paymentCanceledReason が out_of_stock）：その旨とカードへの請求がないこと、カートに戻るリンク
 	文が変わったら aria-live="polite" で読み上げる。
 */
 ---
@@ -60,23 +61,30 @@ import { CHECKOUT_PATHS } from '../lib/checkout';
 		show('[data-complete-cart]', true);
 	};
 
-	/** GET /api/orders/:id の状態。通信に失敗したら null（支払い待ちと同じに扱い、もう一度見る） */
-	const fetchStatus = async (id: string): Promise<string | 'not_found' | null> => {
+	type OrderState = { status: string | null; paymentCanceledReason: string | null };
+
+	/** GET /api/orders/:id の状態。通信に失敗したら status は null（支払い待ちと同じに扱い、もう一度見る） */
+	const fetchStatus = async (id: string): Promise<OrderState> => {
 		try {
 			const response = await fetch(`/api/orders/${encodeURIComponent(id)}`, { headers: { Accept: 'application/json' } });
-			if (response.status === 404) return 'not_found';
-			if (!response.ok) return null;
+			if (response.status === 404) return { status: 'not_found', paymentCanceledReason: null };
+			if (!response.ok) return { status: null, paymentCanceledReason: null };
 			const body: unknown = await response.json();
-			const status = typeof body === 'object' && body !== null ? (body as { status?: unknown }).status : undefined;
-			return typeof status === 'string' ? status : null;
+			const fields = typeof body === 'object' && body !== null ? (body as { status?: unknown; paymentCanceledReason?: unknown }) : {};
+			return {
+				status: typeof fields.status === 'string' ? fields.status : null,
+				paymentCanceledReason: typeof fields.paymentCanceledReason === 'string' ? fields.paymentCanceledReason : null,
+			};
 		} catch {
-			return null;
+			return { status: null, paymentCanceledReason: null };
 		}
 	};
 
 	const check = async (id: string, retriesLeft: number) => {
-		const view = viewForStatus(await fetchStatus(id));
+		const state = await fetchStatus(id);
+		const view = viewForStatus(state.status, state.paymentCanceledReason);
 		if (view === 'paid') return showPaid(id);
+		if (view === 'canceled_out_of_stock') return showCartLink(COMPLETE_MESSAGES.canceledOutOfStock);
 		if (view === 'expired') return showCartLink(COMPLETE_MESSAGES.expired);
 		if (view === 'not_found') return showCartLink(COMPLETE_MESSAGES.notFound);
 		// 支払い待ち（webhook がまだ届いていない）

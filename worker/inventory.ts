@@ -61,21 +61,23 @@ export const markSoldStatement = (db: D1Database, orderId: string, now: number, 
 /**
  * 戻す文（2 つ）。対象の注文の status = 'reserved' の行の分だけ在庫を足し戻し、行を released にする。
  * reserved の行がなければ何も変わらない（2 回目は何もしない）。
- * target.sql は、対象の注文ID を返す SELECT（?G に target.value が入る）
+ * target.sql は、対象の注文ID を返す SELECT（?G に target.value が入る）。
+ * includeSold：sold の行も戻す（2 段決済で、sold にしたあと capture できずに取り消した注文。注文は paid ではない）
  */
-export const releaseStatements = (db: D1Database, target: Guard, now: number): D1PreparedStatement[] => {
+export const releaseStatements = (db: D1Database, target: Guard, now: number, includeSold = false): D1PreparedStatement[] => {
 	const orders = target.sql.replaceAll('?G', '?2');
+	const statuses = includeSold ? "('reserved', 'sold')" : "('reserved')";
 	return [
 		db
 			.prepare(
 				`UPDATE inventory
-					SET stock = stock + (SELECT SUM(r.quantity) FROM inventory_reservations r WHERE r.product_id = inventory.product_id AND r.status = 'reserved' AND r.order_id IN (${orders})),
+					SET stock = stock + (SELECT SUM(r.quantity) FROM inventory_reservations r WHERE r.product_id = inventory.product_id AND r.status IN ${statuses} AND r.order_id IN (${orders})),
 						updated_at = ?1
-					WHERE product_id IN (SELECT r.product_id FROM inventory_reservations r WHERE r.status = 'reserved' AND r.order_id IN (${orders}))`,
+					WHERE product_id IN (SELECT r.product_id FROM inventory_reservations r WHERE r.status IN ${statuses} AND r.order_id IN (${orders}))`,
 			)
 			.bind(now, target.value),
 		db
-			.prepare(`UPDATE inventory_reservations SET status = 'released', updated_at = ?1 WHERE status = 'reserved' AND order_id IN (${orders})`)
+			.prepare(`UPDATE inventory_reservations SET status = 'released', updated_at = ?1 WHERE status IN ${statuses} AND order_id IN (${orders})`)
 			.bind(now, target.value),
 	];
 };
@@ -86,6 +88,21 @@ export const singleOrder = (orderId: string): Guard => ({ sql: 'SELECT ?G', valu
 /** このイベントを expired として記録できた注文（webhook の expired・async_payment_failed。同じ batch で記録する） */
 export const expiredEventOrder = (eventId: string): Guard => ({
 	sql: "SELECT e.order_id FROM stripe_events e WHERE e.event_id = ?G AND e.result = 'expired'",
+	value: eventId,
+});
+
+/** 2 段決済：同じ batch で、このイベントを capture_pending として記録できたときだけ（在庫を sold にする） */
+export const capturePendingGuard = (eventId: string): Guard => ({
+	sql: "EXISTS (SELECT 1 FROM stripe_events WHERE event_id = ?G AND result = 'capture_pending')",
+	value: eventId,
+});
+
+/**
+ * 2 段決済：このイベントで支払いを取り消し、注文を expired にできた注文（同じ batch で記録する）。
+ * 記録は、注文を expired にできたときだけ書く（changes() = 1）ので、paid の注文の在庫は戻らない
+ */
+export const canceledEventOrder = (eventId: string): Guard => ({
+	sql: "SELECT e.order_id FROM stripe_events e WHERE e.event_id = ?G AND e.result IN ('canceled:out_of_stock', 'amount_mismatch', 'canceled:payment_intent')",
 	value: eventId,
 });
 

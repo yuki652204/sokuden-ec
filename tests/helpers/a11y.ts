@@ -101,3 +101,27 @@ export const expectTargetSize = async (locator: Locator, min = 44) => {
 	}
 	expect(failed, `押せる範囲が ${min}×${min} 未満\n${failed.join('\n')}`).toEqual([]);
 };
+
+/** 文字と背景の色の比（WCAG 2.1）。背景は要素か、いちばん近い親の background-color */
+export const contrastOf = (page: Page, selector: string) =>
+	page.locator(selector).first().evaluate((el) => {
+		const parse = (c: string) => (c.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+		const lum = (rgb: number[]) => {
+			const [r, g, b] = rgb.map((v) => {
+				const s = v / 255;
+				return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+			});
+			return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+		};
+		// 背景が透明なら、親をたどって最初の色を使う（なければ白）
+		let bg = 'rgb(255, 255, 255)';
+		for (let node: Element | null = el; node; node = node.parentElement) {
+			const c = getComputedStyle(node).backgroundColor;
+			if (c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c)) {
+				bg = c;
+				break;
+			}
+		}
+		const [a, b] = [lum(parse(getComputedStyle(el).color)), lum(parse(bg))].sort((x, y) => y - x);
+		return (a + 0.05) / (b + 0.05);
+	});
