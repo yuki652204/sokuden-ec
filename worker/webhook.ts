@@ -4,11 +4,15 @@
  * - 本文は生のまま読む（JSON にしてから戻すと署名が合わなくなる）
  * - 同じイベントは 1 回だけ：処理したイベントID を stripe_events に入れる。状態の変更と同じ DB.batch() で入れる
  * - D1・Stripe が失敗したときは 500（Stripe があとでやり直す）
+ * - 在庫（worker/inventory.ts）：paid は押さえた分を sold にする。押さえていない（戻したあと・予約がない）ときは押さえ直し、
+ *   押さえられなければ二重の支払いと同じ道で返金する。expired・async_payment_failed は押さえた分を戻す。どれも状態の変更と同じ batch
  * - ログに出すのは注文ID・イベントID・やったこと・エラーの種類だけ（氏名・住所・電話番号・メールアドレスは出さない）
  */
 import Stripe from 'stripe';
 import { decideWebhookAction, isOwnEnvironment, summarizeSession, type OrderForWebhook, type WebhookAction } from '../src/lib/webhook-decision';
+import { isStockShortageError } from '../src/lib/inventory';
 import { errorKind, json, readBodyLimited } from './http';
+import { expiredEventOrder, markSoldStatement, paidEventGuard, releaseStatements, reserveStatements } from './inventory';
 import { createStripe } from './stripe';
 
 /** 本文の上限。Checkout Session のイベントは数 KB〜数十 KB（明細は入らない）。余裕を見て 256KB */
@@ -24,6 +28,12 @@ export const duplicateRefundParams = (paymentIntentId: string, orderId: string, 
 	payment_intent: paymentIntentId,
 	reason: 'duplicate',
 	metadata: { order_id: orderId, checkout_session_id: sessionId },
+});
+
+/** 在庫が足りず押さえ直せなかった支払いの返金の引数（reason は付けない：Stripe の reason に「在庫切れ」がないため。理由は metadata に入れる） */
+export const outOfStockRefundParams = (paymentIntentId: string, orderId: string, sessionId: string): Stripe.RefundCreateParams => ({
+	payment_intent: paymentIntentId,
+	metadata: { order_id: orderId, checkout_session_id: sessionId, reason: 'out_of_stock' },
 });
 
 /** 返金の Idempotency-Key（1 つの支払いは 1 回だけ返金する） */
@@ -42,6 +52,41 @@ const insertEvent = (db: D1Database, eventId: string, type: string, orderId: str
 const isProcessed = async (db: D1Database, eventId: string): Promise<boolean> =>
 	(await db.prepare('SELECT 1 AS n FROM stripe_events WHERE event_id = ?1').bind(eventId).first('n')) !== null;
 
+/**
+ * 返金して記録する（二重の支払い・在庫が足りず押さえ直せなかった支払い）。1 つの支払いは 1 回だけ（refunds の記録と Idempotency-Key）。
+ * 在庫切れのときの記録は refunded:out_of_stock（refunds.reason は out_of_stock）
+ */
+const refund = async (
+	env: Env,
+	event: Stripe.Event,
+	orderId: string | null,
+	sessionId: string,
+	paymentIntentId: string,
+	reason: 'duplicate_payment' | 'out_of_stock',
+	now: number,
+): Promise<string> => {
+	const db = env.DB;
+	const record = (result: string) => insertEvent(db, event.id, event.type, orderId, result, now);
+	const already = await db.prepare('SELECT refund_id FROM refunds WHERE payment_intent_id = ?1').bind(paymentIntentId).first('refund_id');
+	if (already !== null) {
+		await db.batch([record('already_refunded')]);
+		return 'already_refunded';
+	}
+	const stripe = createStripe(env.STRIPE_SECRET_KEY);
+	const params = reason === 'duplicate_payment' ? duplicateRefundParams(paymentIntentId, orderId ?? '', sessionId) : outOfStockRefundParams(paymentIntentId, orderId ?? '', sessionId);
+	const created = await stripe.refunds.create(params, { idempotencyKey: refundIdempotencyKey(paymentIntentId) });
+	const result = reason === 'duplicate_payment' ? 'refunded' : 'refunded:out_of_stock';
+	await db.batch([
+		record(result),
+		db
+			.prepare(
+				'INSERT INTO refunds (refund_id, order_id, checkout_session_id, payment_intent_id, amount, currency, reason, event_id, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)',
+			)
+			.bind(created.id, orderId, sessionId, paymentIntentId, created.amount, created.currency, reason, event.id, now),
+	]);
+	return result;
+};
+
 /** 決めたことを D1 に書く（必要なら Stripe で返金する）。書いたことを返す */
 const apply = async (env: Env, event: Stripe.Event, orderId: string | null, sessionId: string, action: WebhookAction, now: number): Promise<string> => {
 	const db = env.DB;
@@ -51,40 +96,42 @@ const apply = async (env: Env, event: Stripe.Event, orderId: string | null, sess
 		case 'paid':
 		case 'expired': {
 			const status = action.kind;
+			const id = orderId ?? '';
+			// 在庫の文は、この batch でイベントを記録できたときだけ動く（条件を SQL で確かめる）
+			const stock =
+				status === 'paid'
+					? [...reserveStatements(db, id, 'sold', now, paidEventGuard(event.id)), markSoldStatement(db, id, now, paidEventGuard(event.id))]
+					: releaseStatements(db, expiredEventOrder(event.id), now);
 			// 状態の変更が 1 行だったときだけイベントを記録する（changes() は同じ batch の直前の文の行数）
-			const [, inserted] = await db.batch([
-				db
-					.prepare("UPDATE orders SET status = ?2 WHERE id = ?1 AND status = 'pending_payment' AND stripe_checkout_session_id = ?3")
-					.bind(orderId, status, sessionId),
-				db
-					.prepare('INSERT INTO stripe_events (event_id, type, order_id, result, received_at) SELECT ?1, ?2, ?3, ?4, ?5 WHERE changes() = 1')
-					.bind(event.id, event.type, orderId, status, now),
-			]);
+			let inserted: D1Result;
+			try {
+				[, inserted] = await db.batch([
+					db
+						.prepare("UPDATE orders SET status = ?2 WHERE id = ?1 AND status = 'pending_payment' AND stripe_checkout_session_id = ?3")
+						.bind(orderId, status, sessionId),
+					db
+						.prepare('INSERT INTO stripe_events (event_id, type, order_id, result, received_at) SELECT ?1, ?2, ?3, ?4, ?5 WHERE changes() = 1')
+						.bind(event.id, event.type, orderId, status, now),
+					...stock,
+				]);
+			} catch (error) {
+				// 戻したあと（released）や予約がない注文に paid が届き、在庫が足りず押さえ直せなかった（batch 全体が戻っている：注文は paid にならない）。
+				// 二重の支払いと同じ道で返金する
+				if (action.kind === 'paid' && isStockShortageError(error)) {
+					if (action.paymentIntentId) return refund(env, event, orderId, sessionId, action.paymentIntentId, 'out_of_stock', now);
+					// 支払いID がない（ふつうは起きない）。返金できないので記録だけして 200（やり直しても変わらない）
+					await db.batch([record('ignored:out_of_stock_no_payment_intent')]);
+					return 'ignored:out_of_stock_no_payment_intent';
+				}
+				throw error;
+			}
 			// 読んでから書くまでに、ほかの処理が注文を変えていた（条件つきなので何も変わっていない）。
 			// 記録せずに 500 を返し、Stripe にやり直してもらう（やり直しでは今の注文の状態で決め直す。もう paid なら返金の道を通る）
 			if (inserted.meta.changes !== 1) throw new StateChangedError();
 			return status;
 		}
-		case 'refund': {
-			const already = await db.prepare('SELECT refund_id FROM refunds WHERE payment_intent_id = ?1').bind(action.paymentIntentId).first('refund_id');
-			if (already !== null) {
-				await db.batch([record('already_refunded')]);
-				return 'already_refunded';
-			}
-			const stripe = createStripe(env.STRIPE_SECRET_KEY);
-			const refund = await stripe.refunds.create(duplicateRefundParams(action.paymentIntentId, orderId ?? '', sessionId), {
-				idempotencyKey: refundIdempotencyKey(action.paymentIntentId),
-			});
-			await db.batch([
-				record('refunded'),
-				db
-					.prepare(
-						'INSERT INTO refunds (refund_id, order_id, checkout_session_id, payment_intent_id, amount, currency, reason, event_id, created_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)',
-					)
-					.bind(refund.id, orderId, sessionId, action.paymentIntentId, refund.amount, refund.currency, 'duplicate_payment', event.id, now),
-			]);
-			return 'refunded';
-		}
+		case 'refund':
+			return refund(env, event, orderId, sessionId, action.paymentIntentId, 'duplicate_payment', now);
 		case 'amount_mismatch':
 			await db.batch([record('amount_mismatch')]);
 			return 'amount_mismatch';

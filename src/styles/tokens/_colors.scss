@@ -65,3 +65,11 @@ $color-checkout-input-border: #8A8A8A; // 入力欄の枠（白の上で 3.45:1�
 $color-checkout-placeholder: #767676; // プレースホルダー・都道府県の「選んでください」。文字の色なので白との比 4.5 以上が必要（#767676 で 4.54）。枠の色と共用しない
 $color-checkout-quantity: #707070; // 商品の「数量」（#fcfcfc の上で 4.83:1）
 $color-checkout-aside-bg: $color-cart-items-frame-bg-sp; // PC の右の列・SP の商品の枠（#FCFCFC）
+
+// 在庫の表示（StockLabel）。カンプにない表示なので、今ある色から選んだ（docs/design-diffs.md）
+$color-stock-low-text: $color-star-stroke; // 「残りわずか」の文字と枠（#A86400。白の上で 4.68:1）
+$color-stock-low-bg: $color-bg; // 「残りわずか」の背景
+$color-stock-sold-out-text: $color-text-sub; // 「売り切れ」の文字（#4F4F4F。#E0E0E0 の上で 6.20:1）
+$color-stock-sold-out-bg: $color-disabled-bg; // 「売り切れ」の背景（#E0E0E0）
+$color-button-sold-out-text: $color-text-sub; // 売り切れで押せないボタンの文字（#4F4F4F。#E0E0E0 の上で 6.20:1。ふつうの無効の #828282 は 2.9:1 なので使わない）
+$color-cart-alert-text: $color-error; // カートの「在庫が足りない商品があります」（#C62828。白の上で 5.62:1）

@@ -18,8 +18,8 @@ const ev = (type: string, extra: Partial<SessionEventSummary> = {}): SessionEven
 const order = (extra: Partial<OrderForWebhook> = {}): OrderForWebhook => ({ status: 'pending_payment', totalAmount: 9740, sessionId: 'cs_A', ...extra });
 
 test('completed（paid）・async_payment_succeeded：注文とセッションが合い、金額と通貨が同じなら paid', () => {
-	assert.deepEqual(decideWebhookAction(ev('checkout.session.completed'), order()), { kind: 'paid' });
-	assert.deepEqual(decideWebhookAction(ev('checkout.session.async_payment_succeeded', { paymentStatus: 'paid' }), order()), { kind: 'paid' });
+	assert.deepEqual(decideWebhookAction(ev('checkout.session.completed'), order()), { kind: 'paid', paymentIntentId: 'pi_A' });
+	assert.deepEqual(decideWebhookAction(ev('checkout.session.async_payment_succeeded', { paymentStatus: 'paid' }), order()), { kind: 'paid', paymentIntentId: 'pi_A' });
 });
 
 test('completed（unpaid）は何もしない', () => {

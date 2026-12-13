@@ -1,6 +1,7 @@
 ---
 import '../styles/components/_product-card.scss';
 import { Image } from 'astro:assets';
+import StockLabel from './StockLabel.astro';
 import { formatPriceYen, productPath, type Product } from '../data/products';
 import { RATING_MAX, type Ranking } from '../data/rankings';
 
@@ -57,4 +58,6 @@ const stars = Array.from({ length: RATING_MAX }, (_, i) => (ranking ? i < rankin
 			</p>
 		)}
 	</div>
+	<!-- 在庫（「売り切れ」「残りわずか」）。画像の右上に重ね、カードの高さは変えない。読み上げは型番・価格のあと -->
+	<StockLabel productId={product.id} class="product-card__stock" />
 </div>

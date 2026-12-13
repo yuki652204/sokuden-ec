@@ -19,7 +19,8 @@ export default defineConfig(async () => {
 						STRIPE_WEBHOOK_SECRET: 'whsec_vitest_dummy',
 					},
 					// migration の前後を比べるテストだけが使う D1（migrations を途中まで当ててから試す）
-					d1Databases: ['MIGRATION_TEST_DB'],
+					// 0004・0005 のテストは、それぞれ自分の D1 に、その番号までの migration だけを当てる（あとで表を足しても落ちないように）
+					d1Databases: ['MIGRATION_TEST_DB', 'MIGRATION_0004_DB', 'MIGRATION_0005_DB'],
 				},
 			}),
 		],

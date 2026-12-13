@@ -96,6 +96,7 @@ import { CHECKOUT_PATHS } from '../lib/checkout';
 </div>
 
 <script>
+	import { SHORTAGE_STORAGE_KEY, parseShortages } from '../lib/inventory';
 	import { formatPriceYen, formatShippingFeeYen } from '../lib/format';
 
 	type ReviewItem = { productName: string; unitPrice: number; quantity: number; lineAmount: number };
@@ -185,6 +186,17 @@ import { CHECKOUT_PATHS } from '../lib/checkout';
 			// 移る先は Stripe の支払い画面だけ
 			if (response.ok && typeof url === 'string' && url.startsWith('https://checkout.stripe.com/')) {
 				window.location.assign(url);
+				return;
+			}
+			// 在庫が足りない（409）：カートに戻し、どの商品が足りないかを出す
+			const shortages = response.status === 409 ? parseShortages(body) : null;
+			if (shortages) {
+				try {
+					window.sessionStorage.setItem(SHORTAGE_STORAGE_KEY, JSON.stringify(body));
+				} catch {
+					// 保存できなくても、カートには戻す（カートでは「足りない」の知らせが出ないが、数量の上限は在庫に合わせて出る）
+				}
+				window.location.assign('/cart');
 				return;
 			}
 			throw new Error('checkout_failed');

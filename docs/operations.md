@@ -84,6 +84,84 @@ ID は秘密ではない（アカウントの権限がないと使えない）�
    - **戻すと、その時点より後の注文（新しい注文・支払いの記録・個人情報の削除）もすべて消える**。戻す前に、その間に注文がないかを確かめる
    - 戻したあとは、`d1_migrations` の記録も前の状態に戻る。同じマイグレーションが次の本番のビルドでまた当たるので、先にマイグレーションを直すか、main から外す
 
+## 在庫（PR #30）
+
+表は `inventory`（商品ごとの在庫）と `inventory_reservations`（注文ごとの押さえ。reserved／sold／released）。`migrations/0005_inventory.sql` で足した（今ある表は変えていない）。
+
+| いつ | すること | どこ |
+| --- | --- | --- |
+| 「お支払いへ」（`POST /api/orders/:id/checkout`） | 注文の明細の分だけ在庫を引き、reserved で記録する。足りなければ 409「在庫が足りない商品があります」。同じ注文の 2 回目は何もしない | `worker/checkout.ts` → `worker/inventory.ts` |
+| Stripe のセッションを作れなかった | 押さえた在庫を戻す（released） | 同上 |
+| webhook の paid | reserved を sold にする（在庫の数は変えない）。押さえていない（released・行がない）ときは押さえ直して sold。押さえられなければ、二重の支払いと同じ道で返金する（`refunds.reason = out_of_stock`、イベントの記録は `refunded:out_of_stock`。注文の状態は変えない） | `worker/webhook.ts` |
+| webhook の expired・async_payment_failed | 押さえた在庫を戻す（released）。2 回目は reserved の行がないので何も変わらない | 同上 |
+| cron（1 時間ごと） | reserved のまま、セッションの期限を 10 分以上過ぎ、`checkout.session.completed` を受け取っていない予約を戻す（ログ `stock_released` に件数） | `worker/index.ts` の scheduled |
+
+- **排他制御**：D1 には BEGIN／COMMIT や `SELECT … FOR UPDATE` がない。在庫を変える書き込みは必ず 1 回の `DB.batch()` にまとめる（batch 全体が 1 つのトランザクション）。在庫は条件を付けずに引き（`stock = stock - 数`）、足りなければ `CHECK (stock >= 0)`（名前 `inventory_stock_nonnegative`）の違反で batch 全体が戻る。数は SQL の中で決める（読んだ数を JavaScript で判断してから書かない）
+- 在庫の行がない商品を押さえようとすると、外部キーの違反で 500 になる（409 にはしない）。商品を `products.json` に足したら、在庫の行も migration で足す（`tests/worker/migration-0005.test.ts` が入れ忘れを見つける）
+- 画面の在庫（`GET /api/inventory`）は目安。決めるのは「お支払いへ」の batch
+
+### 在庫の数を変える
+
+本人が行う（Claude は本番の D1 に書き込まない）。押さえている数（reserved）は、在庫の数に入っていない（もう引いてある）。
+
+```sh
+# 今の在庫と、押さえている数・売れた数・戻した数を見る（読むだけ）
+npx wrangler d1 execute DB --remote --file scripts/inventory/find-reservations.sql
+# 在庫の数を変える（例：商品 01 を 8 にする）。ローカルは --remote の代わりに --local
+npx wrangler d1 execute DB --remote --command "UPDATE inventory SET stock = 8, updated_at = CAST(strftime('%s', 'now') AS INTEGER) WHERE product_id = '01'"
+```
+
+`--command` には値を直接書く（wrangler の `d1 execute` には bind の引数がない。`?` で渡せるのは Worker の `prepare().bind()` だけ）。プレビューは `DB` の代わりに `sokuden-ec-preview`。
+
+### 押さえた在庫がおかしいとき
+
+```sh
+# 商品ごとの集計（上と同じ）
+npx wrangler d1 execute DB --remote --file scripts/inventory/find-reservations.sql
+# reserved のまま残っている予約と、その注文の状態・セッションの期限
+npx wrangler d1 execute DB --remote --command "SELECT r.order_id, r.product_id, r.quantity, o.status, datetime(o.stripe_checkout_expires_at, 'unixepoch') AS expires_utc, datetime(r.updated_at, 'unixepoch') AS reserved_utc FROM inventory_reservations r JOIN orders o ON o.id = r.order_id WHERE r.status = 'reserved' ORDER BY r.updated_at"
+# 在庫切れで返金した支払い
+npx wrangler d1 execute DB --remote --command "SELECT order_id, payment_intent_id, amount, datetime(created_at, 'unixepoch') AS created_utc FROM refunds WHERE reason = 'out_of_stock'"
+```
+
+- 期限を 10 分以上過ぎた reserved は、次の cron（毎時 0 分）で戻る。ログ（Workers Observability）の `stock_released`・`stock_cleanup_failed` を見る
+- 「お支払いへ」で `checkout_stock_release_failed` が出ていたら、戻せなかった予約がある（cron が、押さえた時刻から 32 分＋10 分で戻す）
+
+### マージの前に bookmark を取る
+
+PR #30 をマージする前に、本人が本番の D1 の今の時点を記録する（表は足すだけだが、戻す道を残すため）。
+
+```sh
+npx wrangler d1 time-travel info DB
+```
+
+出てきた bookmark を PR のコメントに残す。マージの前と後で、今ある表の件数が同じことも確かめる（「表を作り直すマイグレーションの前後」の 2. と同じコマンドに、`stripe_events`・`refunds` も足す）。
+
+### PR #30 を戻す手順
+
+1. **コードを戻す**：GitHub で PR #30 を Revert する PR を出して、マージする（GitOps。Workers Builds が本番に出す）。急ぐときは `npx wrangler rollback` で前の版に戻し、そのあと必ず Revert の PR も出してマージし、main と本番を合わせる（合わせないと、次のマージで PR #30 のコードがまた出る）
+2. **D1 の表は戻さない**：表は足しただけなので、古いコードは使わないだけで動く（今の main〈e8ee350〉のコードの test:worker のうち、動きのテスト 69 件が、新しい表のある D1 で通ることを確かめた。落ちた 1 件は表の一覧をそのまま比べるテストで、PR #30 でテストの作りを直した）
+3. **D1 を bookmark に戻すのは、migration が今ある表を壊したときだけ**：`npx wrangler d1 time-travel restore DB --bookmark=<記録した値>`
+   - 戻すと、その時点より後の注文と支払いの記録（`stripe_events`・`refunds`）も消える。戻したあと、Stripe の支払いの一覧（`stripe get /v1/checkout/sessions -d limit=100` など）と D1 の注文を突き合わせ、払われたのに D1 にない注文を探す
+   - 戻すと `d1_migrations` の記録も戻り、`0005_inventory.sql` が次の本番のビルドでまた当たる。先に、その migration を外す PR（Revert の PR に含めてよい）を出す
+4. **もう一度出す前に、在庫を合わせ直す**：戻している間は古いコードが動くので、在庫を引かずに払われた注文や、reserved のまま残った予約ができる
+
+   ```sh
+   # 見つける（読むだけ）。kind ごとに、注文ID・商品・数が出る
+   npx wrangler d1 execute DB --remote --file scripts/inventory/find-unsynced.sql
+   # 直す（5 つの文。1 回の batch で動かす）
+   npx wrangler d1 execute DB --remote --file scripts/inventory/fix-unsynced.sql
+   # もう一度見つける：0 行になっていること
+   npx wrangler d1 execute DB --remote --file scripts/inventory/find-unsynced.sql
+   ```
+
+   - `paid_not_deducted`：在庫の管理を始めた（0005 を当てた）あとに paid になったのに、在庫を引いていない → 在庫を引き、予約を sold にする
+   - `paid_still_reserved`：押さえたあと、戻している間に払われた → sold にする（在庫は引いてある）
+   - `closed_still_reserved`：押さえたあと、戻している間に期限切れになった → 在庫を戻し、released にする
+   - 支払い待ちの reserved は直さない（もう一度出したあと、webhook と cron が決める）
+   - 戻している間に売りすぎていると、直す SQL は `CHECK (stock >= 0)` 違反で失敗し、何も変わらない。見つける SQL で足りない商品を確かめ、在庫を足すか、お客さまに連絡して返金するかを決めてから、もう一度動かす
+   - 直す SQL を 1 回の batch で動かすことは、`tests/worker/inventory-reconcile.test.ts` で確かめた。`wrangler d1 execute --file` が 5 つの文を 1 つのトランザクションで動かすかは**未確認**。動かす前に bookmark を取り、動かしたあと「もう一度見つける」が 0 行になったことを確かめる
+
 ## 秘密の値
 
 | 名前 | 使い道 |

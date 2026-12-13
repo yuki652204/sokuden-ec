@@ -4,6 +4,7 @@ import '../styles/components/_cart-item.scss';
 import Button from './Button.astro';
 import CartSummary from './CartSummary.astro';
 import QuantityField from './QuantityField.astro';
+import StockLabel from './StockLabel.astro';
 import { productDisplayJson } from '../data/products';
 
 // 行を作るための商品の情報（表示用）。金額の計算は src/lib/cart.ts が products.json から行う
@@ -22,6 +23,8 @@ const productJson = productDisplayJson();
 	<p class="cart__message" hidden data-cart-storage-notice>
 		ブラウザに保存できないため、カートはこの画面の間だけ使えます。ほかのページへ移ると空になります
 	</p>
+	<!-- 「お支払いへ」で在庫が足りなかった（409）ときに、確認の画面から戻ってきて出す。すぐ読み上げる -->
+	<p class="cart__alert" role="alert" data-cart-alert></p>
 	<!-- 数量を変えた・削除したことを、画面に出し、読み上げでも伝える -->
 	<p class="cart__status" role="status" data-cart-status></p>
 
@@ -48,6 +51,7 @@ const productJson = productDisplayJson();
 						<span data-cart-item-amount></span><span class="cart-item__tax">（税込）</span>
 					</p>
 				</div>
+				<StockLabel class="cart-item__stock" />
 				<div class="cart-item__actions">
 					<QuantityField id="cart-quantity" variant="compact" class="cart-item__quantity" />
 					<button class="cart-item__remove" type="button" data-cart-item-remove>削除</button>
@@ -62,9 +66,12 @@ const productJson = productDisplayJson();
 	import { getCartStore } from '../lib/cart-browser';
 	import { formatPriceYen, formatShippingFeeYen } from '../lib/format';
 	import { bindQuantityField, type QuantityFieldControl } from '../lib/quantity-field';
+	import { SHORTAGE_STORAGE_KEY, parseShortages, quantityLimit, shortageMessage } from '../lib/inventory';
+	import { applyStockLabel, loadInventory } from '../lib/inventory-browser';
+	import { QUANTITY_MAX } from '../lib/cart';
 
 	type ProductInfo = { id: string; model: string; name: string; path: string; image: { src: string; width: number; height: number } };
-	type Row = { item: HTMLLIElement; amount: HTMLElement; remove: HTMLButtonElement; quantity: QuantityFieldControl };
+	type Row = { item: HTMLLIElement; amount: HTMLElement; remove: HTMLButtonElement; quantity: QuantityFieldControl; stock: HTMLElement };
 
 	const root = document.querySelector<HTMLElement>('[data-cart]');
 	const q = <T extends Element>(selector: string) => root?.querySelector<T>(selector) ?? null;
@@ -80,6 +87,7 @@ const productJson = productDisplayJson();
 	const tax = q<HTMLElement>('[data-cart-tax]');
 	const total = q<HTMLElement>('[data-cart-total]');
 	const productData = q<HTMLScriptElement>('[data-cart-products]');
+	const alert = q<HTMLElement>('[data-cart-alert]');
 
 	if (title && status && notice && content && list && empty && template && subtotal && shipping && tax && total && productData) {
 		const products = new Map((JSON.parse(productData.textContent ?? '[]') as ProductInfo[]).map((p) => [p.id, p]));
@@ -124,7 +132,8 @@ const productJson = productDisplayJson();
 			const label = field?.querySelector<HTMLLabelElement>('label');
 			const prefix = field?.querySelector<HTMLElement>('[data-quantity-label-prefix]');
 			const error = field?.querySelector<HTMLElement>('[data-quantity-error]');
-			if (!item || !image || !link || !amount || !removeButton || !field || !input || !label || !prefix || !error) return null;
+			const stock = fragment.querySelector<HTMLElement>('[data-stock-label]');
+			if (!item || !image || !link || !amount || !removeButton || !field || !input || !label || !prefix || !error || !stock) return null;
 
 			image.src = product.image.src;
 			image.width = product.image.width;
@@ -147,8 +156,9 @@ const productJson = productDisplayJson();
 				sayQuantity(product.model, value);
 			});
 			if (!quantity) return null;
+			stock.dataset.productId = product.id;
 			list.append(item);
-			return { item, amount, remove: removeButton, quantity };
+			return { item, amount, remove: removeButton, quantity, stock };
 		};
 
 		const render = () => {
@@ -186,6 +196,39 @@ const productJson = productDisplayJson();
 			total.textContent = formatPriceYen(sum);
 		};
 
-		store.subscribe(render);
+		// 在庫（目安）：行ごとに「売り切れ」「残りわずか」を出し、在庫より多い数を選べなくする。決めるのはサーバー（「お支払いへ」）
+		let stocks: Map<string, number> | null = null;
+		const applyStocks = () => {
+			if (!stocks) return;
+			for (const [id, row] of rows) {
+				const stock = stocks.get(id);
+				applyStockLabel(row.stock, stock);
+				row.quantity.setMax(quantityLimit(stock, QUANTITY_MAX));
+			}
+		};
+
+		store.subscribe(() => {
+			render();
+			applyStocks();
+		});
+		void loadInventory().then((loaded) => {
+			stocks = loaded;
+			applyStocks();
+		});
+
+		// 確認の画面で在庫が足りなかった（409）とき：どの商品が足りないかを出す（1 回だけ）
+		let shortageText: string | null = null;
+		try {
+			const saved = window.sessionStorage.getItem(SHORTAGE_STORAGE_KEY);
+			window.sessionStorage.removeItem(SHORTAGE_STORAGE_KEY);
+			const shortages = saved ? parseShortages(JSON.parse(saved)) : null;
+			if (shortages) shortageText = shortageMessage(shortages, (id) => products.get(id)?.model);
+		} catch {
+			// 保存できないブラウザ・壊れた値は無視する
+		}
+		if (alert && shortageText) {
+			const text = shortageText;
+			window.setTimeout(() => (alert.textContent = text), 100);
+		}
 	}
 </script>

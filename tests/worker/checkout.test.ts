@@ -1,7 +1,8 @@
 // POST /api/orders/:id/checkout（Stripe Checkout のセッションを作る）のテスト。
 // Stripe への fetch は差し替え、送った中身を確かめる（本物の Stripe にはつながない）
 import { env, exports } from 'cloudflare:workers';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setPlentyOfStock } from './stock';
 import { createOrderCookieValue } from '../../src/lib/order-cookie';
 
 const ORIGIN = 'https://shop.example';
@@ -65,6 +66,8 @@ const session = (id: string, extra: Record<string, unknown> = {}) => ({
 
 const orderRow = (orderId: string) =>
 	env.DB.prepare('SELECT stripe_checkout_session_id AS sid, stripe_checkout_expires_at AS exp FROM orders WHERE id = ?1').bind(orderId).first<{ sid: string | null; exp: number | null }>();
+
+beforeEach(setPlentyOfStock);
 
 afterEach(() => {
 	vi.restoreAllMocks();

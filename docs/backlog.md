@@ -25,7 +25,11 @@
 - Stripe の店名（支払い画面に出る名前。今は「sokuden-ec12/12」）を決めて直す
 - Apple Pay と Link を使うか決める（今はカードだけ。`allowed_payment_method_types: ['card']`）
 - 海外のカードで、その国の通貨で表示するか（adaptive pricing）を決める。使うと、webhook の金額の確かめ方（`amount_total`・`currency`）も見直す
-- 在庫（PR-D）：注文のときの仮押さえ、支払わなかった注文の在庫を戻す Cron、在庫数の登録
+- 在庫の管理画面（今は `npx wrangler d1 execute` で数を変える。docs/operations.md の「在庫の数を変える」）
+- 在庫が少なくなったときの知らせ（例：残り 2 以下になったらメール）
+- 在庫が足りず返金した注文（`refunds.reason = out_of_stock`）の状態：今は二重の支払いと同じで、注文の状態を変えない（pending_payment のまま。完了ページは「お支払いを確認しています」のまま）。`refunded` にして、完了ページで「在庫がなくなったため返金しました」と出すかを決める
+- 最初の在庫で 1 と 0 にした 550SD（10）と SG2540（11）は販売中でない（`is_on_sale: false`、注文の API が受け付けない）。画面で「残りわずか」「売り切れ」は出るが、409 は起きない。409 を画面で見せたいときは、販売中の商品の在庫を migration で変える
+- `wrangler d1 execute --file` が複数の文を 1 つのトランザクションで動かすか（`scripts/inventory/fix-unsynced.sql`）を確かめる
 - 確認ページのカンプを作ったら、測って作り直す（今は配送先の部品で組んだ仮のページ）
 
 ## 確認済み
