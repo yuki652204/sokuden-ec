@@ -88,6 +88,11 @@ export const checkoutSessionParams = (
 	origin: string,
 	/** checkoutExpiresAt で作った期限（Idempotency-Key と同じ値を使う） */
 	expiresAt: number,
+	/**
+	 * どの環境（env.ENVIRONMENT：production・preview）の注文か。プレビューと本番は同じ Stripe のサンドボックスを使うので、
+	 * webhook はこの値で自分の環境のイベントだけを扱う。Worker ごとに決まった値なので、Idempotency-Key の単位（送る引数がすべて同じ）は変わらない
+	 */
+	environment: string,
 ): Stripe.Checkout.SessionCreateParams => ({
 	mode: 'payment' as const,
 	allowed_payment_method_types: ['card'],
@@ -95,8 +100,9 @@ export const checkoutSessionParams = (
 	line_items: lines.lineItems,
 	...(lines.shippingOptions ? { shipping_options: lines.shippingOptions } : {}),
 	client_reference_id: order.id,
-	metadata: { order_id: order.id },
+	metadata: { order_id: order.id, environment },
 	expires_at: expiresAt,
-	success_url: `${origin}/checkout/complete/?session_id={CHECKOUT_SESSION_ID}`,
-	cancel_url: `${origin}/checkout/review/`,
+	// 戻り先には注文ID を付ける（ページは GET /api/orders/:id で状態を見る。Cookie の注文でなければ 404）
+	success_url: `${origin}/checkout/complete/?id=${encodeURIComponent(order.id)}&session_id={CHECKOUT_SESSION_ID}`,
+	cancel_url: `${origin}/checkout/review/?id=${encodeURIComponent(order.id)}`,
 });

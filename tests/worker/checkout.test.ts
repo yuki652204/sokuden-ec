@@ -100,8 +100,9 @@ describe('POST /api/orders/:id/checkout', () => {
 		expect(b.get('shipping_options[0][shipping_rate_data][display_name]')).toBe('送料');
 		expect(b.get('client_reference_id')).toBe(orderId);
 		expect(b.get('metadata[order_id]')).toBe(orderId);
-		expect(b.get('success_url')).toBe(`${ORIGIN}/checkout/complete/?session_id={CHECKOUT_SESSION_ID}`);
-		expect(b.get('cancel_url')).toBe(`${ORIGIN}/checkout/review/`);
+		expect(b.get('metadata[environment]')).toBe('production'); // テストの ENVIRONMENT（wrangler.jsonc の vars）
+		expect(b.get('success_url')).toBe(`${ORIGIN}/checkout/complete/?id=${orderId}&session_id={CHECKOUT_SESSION_ID}`);
+		expect(b.get('cancel_url')).toBe(`${ORIGIN}/checkout/review/?id=${orderId}`);
 		const expiresAt = Number(b.get('expires_at'));
 		expect(expiresAt - nowSec()).toBeGreaterThan(30 * 60);
 		// 個人情報・自動の税計算は送らない

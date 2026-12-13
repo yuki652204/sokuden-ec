@@ -2,28 +2,19 @@
  * 支払いの開始（POST /api/orders/:id/checkout）。Stripe Checkout（Stripe がホストする支払い画面）のセッションを作り、その URL を返す。
  * - 金額は D1 の orders・order_items だけから組み立てる（src/lib/checkout-session.ts）
  * - 氏名・住所・電話番号は Stripe に送らない
- * - 注文の状態は変えない（支払いの確定は webhook で、次の PR で作る）
+ * - 注文の状態は変えない（支払いの確定は webhook：worker/webhook.ts）
  * - ログに出すのは注文ID と、Stripe のエラーの code だけ
  */
 import Stripe from 'stripe';
 import { ORDER_COOKIE_NAME, readCookie, verifyOrderCookieValue } from '../src/lib/order-cookie';
 import { buildCheckoutLines, checkoutExpiresAt, checkoutIdempotencyKey, checkoutSessionParams, isReusableSession } from '../src/lib/checkout-session';
 import { clientIp, isSameOrigin, json, notFound } from './http';
-
-/** Stripe の API の版（stripe パッケージ 23.3.0 の版。パッケージを上げるときに一緒に見直す） */
-export const STRIPE_API_VERSION = '2026-11-18.endive';
+import { createStripe } from './stripe';
 
 /** Stripe につながらなかったとき・断られたときに画面に出す文 */
 export const CHECKOUT_UNAVAILABLE_MESSAGE = 'お支払いの画面を開けませんでした。時間をおいてもう一度お試しください';
 
 const nowSeconds = (): number => Math.floor(Date.now() / 1000);
-
-/** Workers では fetch で Stripe につなぐ。fetch は呼ぶたびに探す（テストで差し替えられるように） */
-const createStripe = (secretKey: string): Stripe =>
-	new Stripe(secretKey, {
-		apiVersion: STRIPE_API_VERSION,
-		httpClient: Stripe.createFetchHttpClient((input, init) => fetch(input, init)),
-	});
 
 type CheckoutOrderRow = {
 	status: string;
@@ -124,7 +115,7 @@ export const createCheckout = async (request: Request, env: Env, orderId: string
 
 		// 7. 新しく作る。同じ分のうちの二度押しは、中身も Idempotency-Key も同じなので Stripe が同じセッションを返す
 		const expiresAt = checkoutExpiresAt(now);
-		const params = checkoutSessionParams(checkoutOrder, lines, new URL(request.url).origin, expiresAt);
+		const params = checkoutSessionParams(checkoutOrder, lines, new URL(request.url).origin, expiresAt, env.ENVIRONMENT);
 		const session = await stripe.checkout.sessions.create(params, { idempotencyKey: checkoutIdempotencyKey(orderId, previousId, expiresAt) });
 		if (!session.url) throw new Error('checkout_session_without_url');
 

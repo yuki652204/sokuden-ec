@@ -1,15 +1,93 @@
 ---
 import '../styles/components/_checkout-complete.scss';
 import Button from './Button.astro';
+import { CHECKOUT_PATHS } from '../lib/checkout';
 
 /*
-	Stripe の支払い画面から戻るページ（/checkout/complete/?session_id=...）。カンプはなく、仮の画面。
-	支払いの結果（webhook で受け取る）はまだ見ていないので、確認中とだけ出す。注文の状態は変えない。
+	Stripe の支払い画面から戻るページ（/checkout/complete/?id=<注文ID>&session_id=...）。カンプはなく、確認ページと同じトークンで組んだ画面。
+	状態は GET /api/orders/:id（Cookie の注文でなければ 404）で見る。このページは状態を変えない（paid にするのは webhook だけ）。
+	- paid：注文番号と「ご注文ありがとうございました」。このときにカートを空にする
+	- pending_payment：2 秒おきに最大 5 回見直す。変わらなければ、時間がかかっている旨を出す
+	- expired・見つからない：カートに戻るリンク
+	文が変わったら aria-live="polite" で読み上げる。
 */
 ---
 
-<div class="checkout-complete">
+<div class="checkout-complete" data-checkout-complete>
 	<h1 class="checkout-complete__title">お支払いの確認</h1>
-	<p class="checkout-complete__message">お支払いの結果を確認しています。</p>
-	<Button href="/" variant="outline" size="lg" class="checkout-complete__home">トップページへ</Button>
+	<noscript>
+		<p class="checkout-complete__message">お支払いの結果を表示するには、ブラウザの JavaScript を有効にしてください</p>
+	</noscript>
+
+	<div class="checkout-complete__status" aria-live="polite" data-complete-status>
+		<p class="checkout-complete__message" data-complete-message>お支払いを確認しています</p>
+		<p class="checkout-complete__order-number" data-complete-order-number hidden></p>
+	</div>
+
+	<div class="checkout-complete__actions" data-complete-paid hidden>
+		<Button href="/" variant="outline" size="lg" class="checkout-complete__link">トップページへ</Button>
+	</div>
+	<div class="checkout-complete__actions" data-complete-cart hidden>
+		<Button href={CHECKOUT_PATHS.cart} variant="outline" size="lg" class="checkout-complete__link">カートに戻る</Button>
+	</div>
 </div>
+
+<script>
+	import { getCartStore } from '../lib/cart-browser';
+	import { COMPLETE_MESSAGES, COMPLETE_POLL, viewForStatus } from '../lib/checkout-complete';
+
+	const root = document.querySelector<HTMLElement>('[data-checkout-complete]');
+	const q = <T extends Element>(selector: string) => root?.querySelector<T>(selector) ?? null;
+	const show = (selector: string, visible: boolean) => q<HTMLElement>(selector)?.toggleAttribute('hidden', !visible);
+
+	const setMessage = (text: string) => {
+		const message = q<HTMLElement>('[data-complete-message]');
+		if (message && message.textContent !== text) message.textContent = text;
+	};
+
+	const showPaid = (orderId: string) => {
+		setMessage(COMPLETE_MESSAGES.paid);
+		const number = q<HTMLElement>('[data-complete-order-number]');
+		if (number) number.textContent = `注文番号：${orderId}`;
+		show('[data-complete-order-number]', true);
+		show('[data-complete-paid]', true);
+		// 支払いが確定したときだけ、カートを空にする
+		getCartStore().clear();
+	};
+
+	const showCartLink = (text: string) => {
+		setMessage(text);
+		show('[data-complete-cart]', true);
+	};
+
+	/** GET /api/orders/:id の状態。通信に失敗したら null（支払い待ちと同じに扱い、もう一度見る） */
+	const fetchStatus = async (id: string): Promise<string | 'not_found' | null> => {
+		try {
+			const response = await fetch(`/api/orders/${encodeURIComponent(id)}`, { headers: { Accept: 'application/json' } });
+			if (response.status === 404) return 'not_found';
+			if (!response.ok) return null;
+			const body: unknown = await response.json();
+			const status = typeof body === 'object' && body !== null ? (body as { status?: unknown }).status : undefined;
+			return typeof status === 'string' ? status : null;
+		} catch {
+			return null;
+		}
+	};
+
+	const check = async (id: string, retriesLeft: number) => {
+		const view = viewForStatus(await fetchStatus(id));
+		if (view === 'paid') return showPaid(id);
+		if (view === 'expired') return showCartLink(COMPLETE_MESSAGES.expired);
+		if (view === 'not_found') return showCartLink(COMPLETE_MESSAGES.notFound);
+		// 支払い待ち（webhook がまだ届いていない）
+		if (retriesLeft <= 0) return setMessage(COMPLETE_MESSAGES.timeout);
+		setMessage(COMPLETE_MESSAGES.pending);
+		window.setTimeout(() => void check(id, retriesLeft - 1), COMPLETE_POLL.intervalMs);
+	};
+
+	if (root) {
+		const id = new URLSearchParams(window.location.search).get('id');
+		if (id) void check(id, COMPLETE_POLL.maxRetries);
+		else showCartLink(COMPLETE_MESSAGES.notFound);
+	}
+</script>
