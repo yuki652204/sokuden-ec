@@ -98,8 +98,9 @@ export const handleStripeWebhook = async (request: Request, env: Env): Promise<R
 	const signature = request.headers.get('Stripe-Signature');
 	if (!signature) return json({ error: 'invalid_signature' }, 400);
 	if (!env.STRIPE_WEBHOOK_SECRET) {
-		// 秘密の値がない（設定のまちがい）。Stripe にやり直してもらう
-		log('webhook_secret_missing', {});
+		// 秘密の値がない（設定のまちがい）。署名を確かめられないので 500 にし、Stripe にやり直してもらう
+		// （200 にすると本物の支払いの知らせが消える。500 なら、秘密の値を入れたあとのやり直しで追いつく）。値・長さ・頭の文字はログに出さない
+		console.error(JSON.stringify({ event: 'webhook_secret_missing', message: 'STRIPE_WEBHOOK_SECRET が設定されていない' }));
 		return json({ error: 'internal' }, 500);
 	}
 
