@@ -1,0 +1,29 @@
+---
+import '../styles/components/_stock-label.scss';
+
+interface Props {
+	/** 商品の id。カートのように、あとで script が入れるときは省く */
+	productId?: string;
+	class?: string;
+}
+
+const { productId, class: className } = Astro.props;
+---
+
+<!--
+	在庫の表示（「売り切れ」「残りわずか」）。在庫は静的なページに入れず、GET /api/inventory を読んで script が入れる（画面の在庫は目安）。
+	読めないとき（JavaScript がない・API が答えない）は何も出さない。決めるのはサーバー（「お支払いへ」の在庫の確保）
+-->
+<p class:list={['stock-label', className]} hidden data-stock-label data-product-id={productId}></p>
+
+<script>
+	import { applyStockLabel, loadInventory } from '../lib/inventory-browser';
+
+	const labels = [...document.querySelectorAll<HTMLElement>('[data-stock-label][data-product-id]')];
+	if (labels.length > 0) {
+		void loadInventory().then((stocks) => {
+			if (!stocks) return;
+			for (const label of labels) applyStockLabel(label, stocks.get(label.dataset.productId ?? ''));
+		});
+	}
+</script>

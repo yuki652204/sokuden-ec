@@ -93,4 +93,9 @@
 		color: $color-disabled-text;
 		cursor: not-allowed;
 	}
+
+	// 売り切れで押せない（商品詳細の「カートに入れる」）。「売り切れ」の文字を読めるよう、文字の色を濃くする（比 4.5 以上）
+	&--sold-out:disabled {
+		color: $color-button-sold-out-text;
+	}
 }

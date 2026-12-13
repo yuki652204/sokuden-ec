@@ -1,0 +1,30 @@
+@use '../tokens' as *;
+
+// 在庫の表示（StockLabel.astro）。在庫 0 は「売り切れ」、1〜2 は「残りわずか」、それ以上は出さない（hidden）。
+// 文字の大きさ・間隔を変えても切れないよう、高さは決めない（WCAG 2.1 1.4.12）
+.stock-label {
+	display: inline-block;
+	margin: 0;
+	padding: $stock-label-padding-y $stock-label-padding-x;
+	border: $border-width solid transparent;
+	border-radius: $radius;
+	font-size: $font-size-sm;
+	font-weight: $font-weight-bold;
+	line-height: $line-height-tight;
+
+	&[hidden] {
+		display: none;
+	}
+
+	&--low {
+		border-color: $color-stock-low-text;
+		background-color: $color-stock-low-bg;
+		color: $color-stock-low-text;
+	}
+
+	&--sold-out {
+		border-color: $color-stock-sold-out-bg;
+		background-color: $color-stock-sold-out-bg;
+		color: $color-stock-sold-out-text;
+	}
+}

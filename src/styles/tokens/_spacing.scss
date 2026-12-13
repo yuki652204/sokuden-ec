@@ -302,3 +302,11 @@ $checkout-item-quantity-top-lg: 14px; // 同（ベースライン 53）
 $checkout-item-price-top-sp: 12px; // 「数量」の行の下から金額の行の上端まで（ベースライン 88）
 $checkout-select-arrow-angle: 45deg; // 「∨」（右と下の線を回す）
 $checkout-select-arrow-shift: 50%; // 「∨」を上下の中央に置くための移動
+
+// 在庫の表示（StockLabel）。カンプにない値（docs/design-diffs.md）
+$stock-label-padding-y: 2px; // 文字の上下の余白
+$stock-label-padding-x: $space-unit; // 文字の左右の余白（8）
+$stock-label-inset: $space-unit; // 商品カードの画像の右上からの距離（8）
+$product-detail-stock-top: $space-unit * 2; // 商品詳細：価格の列の「数量」の上（16）
+$cart-item-stock-top: $space-unit; // カートの行：商品名の下（8）
+$cart-alert-top: $space-unit * 2; // カートの「在庫が足りない」の知らせの上（16）

@@ -1,7 +1,8 @@
 // POST /api/stripe/webhook のテスト。署名は Stripe の SDK でテスト用の秘密の値から作る（本物の Stripe にはつながない）
 import { env, exports } from 'cloudflare:workers';
 import Stripe from 'stripe';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { setPlentyOfStock } from './stock';
 import { createOrderCookieValue } from '../../src/lib/order-cookie';
 
 const ORIGIN = 'https://shop.example';
@@ -88,6 +89,8 @@ const mockStripe = (reply: (path: string) => { status: number; body: unknown }) 
 	});
 	return calls;
 };
+
+beforeEach(setPlentyOfStock);
 
 afterEach(() => {
 	vi.restoreAllMocks();

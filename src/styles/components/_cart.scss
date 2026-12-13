@@ -46,6 +46,19 @@
 	}
 
 	// 結果の文の欄。文が入っても下の商品が動かないよう、1 行ぶんの高さを取っておく（2 行以上なら伸びる）
+	// 「お支払いへ」で在庫が足りなかった知らせ。空のときは高さ 0（読み上げのため、要素は消さない）
+	&__alert {
+		margin: $cart-alert-top 0 0;
+		color: $color-cart-alert-text;
+		font-size: $font-size-base;
+		font-weight: $font-weight-bold;
+		line-height: $line-height-body;
+
+		&:empty {
+			margin-top: 0;
+		}
+	}
+
 	&__status {
 		min-height: $font-size-base * $line-height-body;
 		margin: $cart-status-top-sp 0 0;

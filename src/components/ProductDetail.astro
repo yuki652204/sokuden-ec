@@ -3,6 +3,7 @@ import '../styles/components/_product-detail.scss';
 import { Image } from 'astro:assets';
 import Button from './Button.astro';
 import QuantityField from './QuantityField.astro';
+import StockLabel from './StockLabel.astro';
 import { formatPriceYen, productName, productSpecs, type Product } from '../data/products';
 
 interface Props {
@@ -37,6 +38,8 @@ const { product } = Astro.props;
 	</section>
 	<!-- カートに入れる（ブラウザに保存）。お気に入りはまだ作っていないため「準備中です」と出す -->
 	<form class="product-detail__purchase" novalidate data-purchase data-product-id={product.id}>
+		<!-- 在庫（「売り切れ」「残りわずか」）。売り切れのときは「カートに入れる」を押せなくし、ボタンの文字も「売り切れ」にする -->
+		<StockLabel productId={product.id} class="product-detail__stock" />
 		<QuantityField id="quantity" class="product-detail__quantity" />
 		<Button type="submit" size="lg" block class="product-detail__cart">
 			<svg class="button__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -44,7 +47,7 @@ const { product } = Astro.props;
 				<circle cx="9" cy="19.5" r="1.6" fill="currentColor" />
 				<circle cx="17" cy="19.5" r="1.6" fill="currentColor" />
 			</svg>
-			カートに入れる
+			<span data-cart-button-text>カートに入れる</span>
 		</Button>
 		<Button variant="outline" size="lg" block class="product-detail__favorite">
 			<svg class="button__icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
@@ -65,6 +68,8 @@ const { product } = Astro.props;
 	import { QUANTITY_MAX } from '../lib/cart';
 	import { getCartStore } from '../lib/cart-browser';
 	import { bindQuantityField } from '../lib/quantity-field';
+	import { stockLevel } from '../lib/inventory';
+	import { loadInventory } from '../lib/inventory-browser';
 
 	const form = document.querySelector<HTMLFormElement>('[data-purchase]');
 	const field = form?.querySelector<HTMLElement>('[data-quantity-field]');
@@ -107,5 +112,21 @@ const { product } = Astro.props;
 		});
 
 		favorite.addEventListener('click', () => announce('準備中です', false));
+
+		// 在庫（目安）。売り切れは押せなくし、1〜2 点のときは在庫より多い数を選べなくする。決めるのはサーバー
+		const submit = form.querySelector<HTMLButtonElement>('.product-detail__cart');
+		const submitText = submit?.querySelector<HTMLElement>('[data-cart-button-text]');
+		void loadInventory().then((stocks) => {
+			const stock = stocks?.get(productId);
+			if (stock === undefined || !submit || !submitText) return;
+			if (stockLevel(stock) === 'sold_out') {
+				submit.disabled = true;
+				submit.classList.add('button--sold-out');
+				submitText.textContent = '売り切れ';
+				control.input.disabled = true;
+				return;
+			}
+			control.setMax(stock);
+		});
 	}
 </script>

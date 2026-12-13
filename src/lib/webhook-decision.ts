@@ -30,7 +30,8 @@ export type SessionEventSummary = {
 export type OrderForWebhook = { status: string; totalAmount: number; sessionId: string | null };
 
 export type WebhookAction =
-	| { kind: 'paid' }
+	/** paymentIntentId：在庫が足りず押さえ直せなかったときの返金に使う */
+	| { kind: 'paid'; paymentIntentId: string | null }
 	| { kind: 'expired' }
 	/** 記録したセッションではない支払い（すでに paid の注文への二重の支払いなど）。返金する */
 	| { kind: 'refund'; paymentIntentId: string }
@@ -93,7 +94,7 @@ export const decideWebhookAction = (event: SessionEventSummary, order: OrderForW
 		}
 		if (order.status !== 'pending_payment') return { kind: 'ignore', reason: `already_${order.status}` };
 		if (event.amountTotal !== order.totalAmount || event.currency !== 'jpy') return { kind: 'amount_mismatch' };
-		return { kind: 'paid' };
+		return { kind: 'paid', paymentIntentId: event.paymentIntentId };
 	}
 	if (event.type === 'checkout.session.completed') return { kind: 'ignore', reason: 'unpaid' };
 

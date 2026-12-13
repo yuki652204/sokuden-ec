@@ -156,6 +156,11 @@
 		align-self: start;
 	}
 
+	// 在庫の表示（StockLabel）の位置。出ているときだけ、数量の上に置く
+	&__stock {
+		margin-top: $product-detail-stock-top;
+	}
+
 	// 数量（QuantityField）の位置
 	&__quantity {
 		margin-top: $product-detail-quantity-top-sp;

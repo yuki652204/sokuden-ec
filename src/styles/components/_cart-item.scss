@@ -80,6 +80,11 @@
 		}
 	}
 
+	// 在庫の表示（StockLabel）。出ているときだけ、商品名・金額の下に置く
+	&__stock {
+		margin-top: $cart-item-stock-top;
+	}
+
 	&__name {
 		margin: 0;
 		font-size: inherit;

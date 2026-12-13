@@ -82,9 +82,10 @@ test.describe('お支払いの確認（/checkout/complete/）', () => {
 		});
 	}
 
-	test('id がない：API に問い合わせず「ご注文が見つかりませんでした」。カートは消さない', async ({ page }) => {
+	test('id がない：注文の API に問い合わせず「ご注文が見つかりませんでした」。カートは消さない', async ({ page }) => {
 		const requests: string[] = [];
-		page.on('request', (r) => r.url().includes('/api/') && requests.push(r.url()));
+		// 商品カードの在庫（/api/inventory）は数えない。確かめるのは注文の API だけ
+		page.on('request', (r) => r.url().includes('/api/orders') && requests.push(r.url()));
 		await openWithCart(page, '/checkout/complete/?session_id=cs_test');
 		await expect(status(page)).toHaveText('ご注文が見つかりませんでした');
 		expect(requests).toEqual([]);

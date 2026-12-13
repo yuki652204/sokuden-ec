@@ -30,6 +30,13 @@
 		}
 	}
 
+	// 在庫の表示（StockLabel）の位置：画像の右上に重ねる（カードの高さを変えない）
+	&__stock {
+		position: absolute;
+		inset-block-start: $stock-label-inset;
+		inset-inline-end: $stock-label-inset;
+	}
+
 	// 縦横比を変えずに、範囲の中央に置く
 	&__image {
 		display: block;
