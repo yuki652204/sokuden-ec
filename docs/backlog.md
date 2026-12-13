@@ -10,6 +10,10 @@
 
 ## 運用
 
+- 本物の返金 API（二重の支払いの返金）は、まだ試していない
+- Cloudflare Access のサービストークン `stripe-listen-sokuden` の期限が 1 年。使わない期間は止めるか、期限を短くする
+- HYtec サンドボックスに `stripe trigger` のテスト用データが残っている（害はない）
+- Stripe CLI の設定ファイルに、HYtec サンドボックスの古い行が残っている（害はない）
 - webhook で、D1 の失敗そのもので 500 になることのテスト（今は、返金のエラー・状態の変更が 0 行のときの 500 だけを確かめている）
 - wrangler の後継の cf コマンドへの移行（wrangler の出力に案内が出ている）。Workers Builds のコマンドと docs/operations.md も合わせて直す
 - npm audit の moderate 4件（css-what・css-select。astro → svgo から入る）。overrides で上げるかを別の PR で検討。上げるときは dist の差を確かめる

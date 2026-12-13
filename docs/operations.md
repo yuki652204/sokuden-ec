@@ -130,11 +130,38 @@ openssl rand -base64 32
 | `checkout.session.async_payment_failed` | 注文を `expired` にする |
 | `checkout.session.expired` | 注文を `expired` にする |
 
-- 本番：Stripe のダッシュボード（Developers → Webhooks）で `https://hikarinotama.com/api/stripe/webhook` を登録し、上の 4 つのイベントを選ぶ。出てきた署名の値を `npx wrangler secret put STRIPE_WEBHOOK_SECRET` で入れる
+- 本番の送り先の作り方は、下の「本番の webhook の送り先」
 - 処理したイベントは `stripe_events`、二重の支払いの返金は `refunds` に残る（どちらも個人情報は入れない）
 - **プレビューと本番は同じ Stripe のサンドボックスを使う**ので、プレビューで払った知らせが本番の webhook にも届く。そのため、Checkout のセッションの `metadata.environment` に、作った Worker の `ENVIRONMENT`（`production`・`preview`）を入れておく。webhook は、`metadata.environment` が自分の `ENVIRONMENT` と違う（ない場合も含む）イベントを、注文を探す前に `ignored:other_env` として記録し、200 を返す（返金も状態の変更もしない）
 - 知らない注文のイベントは、記録して 200 を返し、返金しない。ほかの環境の注文（環境の印がない古いセッションなど）を、まちがって返金しないため
 - 注文を読んでから書くまでに、ほかの処理が注文を変えていた（状態の変更が 0 行）ときは、イベントを記録せず 500 を返す。Stripe があとでやり直し、そのときの注文の状態で決め直す（もう paid なら、二重の支払いとして返金する）
+- 「無視する」と決めたイベント（ほかの環境・知らない注文・注文ID の食い違い・登録していないイベント）は、必ず記録して 200 を返す。500 は、やり直せば結果が変わるとき（D1 の一時的な失敗、状態の変更が 0 行、返金のエラー）と、この Worker に `STRIPE_WEBHOOK_SECRET` が入っていないとき（署名を確かめられない）だけ
+- `STRIPE_WEBHOOK_SECRET` が入っていないときに 500 のままにする理由：200 にすると Stripe が送り直さず、本物の支払いの知らせが消える。500 なら Stripe が送り直すので、秘密の値を入れればそのやり直しで追いつく。ログには `{"event":"webhook_secret_missing","message":"STRIPE_WEBHOOK_SECRET が設定されていない"}` だけが出る（値・長さ・頭の文字は出さない）
+- Stripe は 2xx 以外（400 も 500 も）をやり直す。失敗が続くと送り先が止められ、本番の支払いの知らせも届かなくなる。`stripe listen` の画面や Stripe の送り先の画面で 400・500 が続いていたら、すぐに原因を見る
+
+### 本番の webhook の送り先
+
+今の送り先：`we_1Um1I5H3P3TOm1rn2vD5GwhV`（`https://hikarinotama.com/api/stripe/webhook`、API `2026-11-18.endive`、上の 4 つのイベント）。
+
+送り先は Stripe CLI で作る（ダッシュボードから署名シークレットをコピーしたら、途中で切れた：23 文字）。署名シークレットは、作ったときの答えにだけ入る。答えを変数で受け取り、長さ（38 文字）を確かめてから、そのまま本番に入れる（画面にも履歴にも値を出さない）。
+
+```sh
+RESP=$(stripe post /v1/webhook_endpoints \
+  -d url=https://hikarinotama.com/api/stripe/webhook \
+  -d api_version=2026-11-18.endive \
+  -d "enabled_events[]=checkout.session.completed" \
+  -d "enabled_events[]=checkout.session.async_payment_succeeded" \
+  -d "enabled_events[]=checkout.session.async_payment_failed" \
+  -d "enabled_events[]=checkout.session.expired")
+WHSEC=$(printf '%s' "$RESP" | python3 -c 'import json,sys; print(json.load(sys.stdin)["secret"])')
+echo "${#WHSEC}"            # 38 なら次へ
+printf '%s' "$WHSEC" | npx wrangler secret put STRIPE_WEBHOOK_SECRET
+unset RESP WHSEC
+```
+
+- `npx wrangler secret put`（本番）は、その場で本番に新しい版を出す
+- 送り先を作り直したら、古い送り先は消す（`stripe delete /v1/webhook_endpoints/we_…`）。残すと失敗が続き、Stripe に止められる
+- 送り先が受け取れなかった知らせは、送り直せる：`stripe events resend evt_… --webhook-endpoint=we_…`（2026-12-13 に本番で `evt_1Um0y7H3P3TOm1rni8qmzCao` を送り直し、注文 8dba6a61-… が paid になったことを確認済み）
 
 ### プレビューで webhook を確かめる手順
 
@@ -152,7 +179,26 @@ stripe listen \
 2. `stripe listen` の画面に、`checkout.session.completed` が `[200]` で転送されたと出る
 3. 完了ページに「ご注文ありがとうございました」と注文番号が出て、カートが空になる
 - プレビューの `STRIPE_WEBHOOK_SECRET` は `stripe listen --print-secret` の値（Stripe CLI のログインごとに決まる）。ほかの人の CLI から転送すると署名が合わず 400 になる
-- `stripe trigger checkout.session.completed` で作ったイベントには、こちらの注文ID が入っていないので、200 で無視される（注文は変わらない）
+- `stripe trigger checkout.session.completed` で作ったイベントには、こちらの注文ID と環境の印が入っていないので、200 で無視される（`ignored:other_env`。注文は変わらない）
+
+#### 本物で確かめるときの注意（2026-12-13 の確認で分かったこと）
+
+- **Stripe のアカウント**：`stripe login` のあとは、`stripe get /v1/balance | grep 'Running in'` で sokuden-ec12/12（`acct_1UlO94H3P3TOm1rn`）につながったかを確かめる。承認の画面で別のアカウントを選びやすい。CLI の webhook の秘密の値はアカウントごとに違う
+- **listen は先に動かす**：`stripe listen` は、動いている間のイベントだけを送る。先に listen を動かしてから払う。確認が終わったら止める（動いたままだと、本番の注文の知らせもプレビューに送る）
+- **listen の出力を貼らない**：1 行目に秘密の値が出る。出てしまったら `stripe logout` → `stripe login` で作り直し、プレビューの base-config と今あるプレビューの両方に入れ直す
+- **Preview base config の秘密の値は、新しく作られるプレビューにだけ入る**。今あるプレビューには `npx wrangler preview secret put 名前 --name feature-xxx` で入れる（新しいデプロイと URL ができる）
+- **キーチェーンに入れるとき**：`read -rs` で先に待ってから貼る（値をコピーしたあと、ほかのものをコピーしない）。パイプの左（`security find-generic-password`）が失敗すると、空の値が入る。入れる前に先頭 6 文字が `whsec_` かを確かめる
+
+  ```sh
+  read -rs V            # ここで値を貼って Enter（画面に出ない）
+  security add-generic-password -U -a "$USER" -s <キーチェーンの名前> -w "$V"; unset V
+  security find-generic-password -s <キーチェーンの名前> -w | cut -c1-6    # whsec_ と出れば次へ
+  security find-generic-password -s <キーチェーンの名前> -w | npx wrangler preview secret put STRIPE_WEBHOOK_SECRET --name feature-xxx
+  ```
+
+  - Worker に入った秘密の値が空だと、webhook は署名を確かめる前に 500 を返す（ログは `webhook_secret_missing`。イベントは記録されない）
+- **プレビューの webhook が 500 を返したら**、まず、今その知らせが届いている URL のプレビューに `STRIPE_WEBHOOK_SECRET` が入っているかを確かめる（`npx wrangler preview secret list --name feature-xxx`）。`npx wrangler preview secret put` で入れると新しい URL ができるので、`stripe listen` の `--forward-to` が古い URL のままになっていないかも見る
+- **Cloudflare Access のサービストークン**：Client Secret は今の形で 54 文字（古い 64 文字ではない）。作り直すのは、トークンの「…」→「Rotate secret」
 
 ## 公開の範囲（Cloudflare Access）
 
