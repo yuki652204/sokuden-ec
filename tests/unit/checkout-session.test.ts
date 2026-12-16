@@ -78,7 +78,7 @@ test('セッションの中身：mode・カード・日本語・注文ID・戻�
 	assert.equal(params.client_reference_id, ID);
 	assert.deepEqual(params.metadata, { order_id: ID, environment: 'production' });
 	assert.equal(params.success_url, `https://shop.example/checkout/complete/?id=${ID}&session_id={CHECKOUT_SESSION_ID}`);
-	assert.equal(params.cancel_url, `https://shop.example/checkout/review/?id=${ID}`);
+	assert.equal(params.cancel_url, `https://shop.example/cart/?canceled=${ID}`); // ←で戻ったら、カートがセッションを閉じる（PR #32）
 	for (const key of ['automatic_tax', 'shipping_address_collection', 'customer_email', 'phone_number_collection', 'customer_details']) assert.equal(key in params, false, key);
 });
 
@@ -101,12 +101,13 @@ test('使い回し：期限まで 5 分以上あれば使う。5 分未満・保
 	assert.equal(isReusableSession('cs_1', null, now), false);
 });
 
-test('Idempotency-Key：版の印 v2・注文ID・期限を入れる。作り直すときは前のセッションID も入れる', () => {
+test('Idempotency-Key：版の印 v3・注文ID・期限を入れる。作り直すときは前のセッションID も入れる', () => {
 	const exp = checkoutExpiresAt(1_800_000_000);
-	assert.equal(checkoutIdempotencyKey(ID, null, exp), `checkout:v2:${ID}:${exp}`);
-	assert.equal(checkoutIdempotencyKey(ID, 'cs_test_1', exp), `checkout:v2:${ID}:cs_test_1:${exp}`);
+	assert.equal(checkoutIdempotencyKey(ID, null, exp), `checkout:v3:${ID}:${exp}`);
+	assert.equal(checkoutIdempotencyKey(ID, 'cs_test_1', exp), `checkout:v3:${ID}:cs_test_1:${exp}`);
 	// 2 段決済の前の版のキー（checkout:<注文ID>:<期限>）とは重ならない（引数が違うので、同じキーだと idempotency_error になる）
 	assert.notEqual(checkoutIdempotencyKey(ID, null, exp), `checkout:${ID}:${exp}`);
+	assert.notEqual(checkoutIdempotencyKey(ID, null, exp), `checkout:v2:${ID}:${exp}`); // 戻り先を変えた前の版（PR #31）とも重ならない
 	assert.notEqual(checkoutIdempotencyKey(ID, null, exp), checkoutIdempotencyKey(ID, 'cs_test_1', exp));
 });
 

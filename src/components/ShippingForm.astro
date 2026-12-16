@@ -74,9 +74,10 @@ const inputId = (field: ShippingField) => `shipping-${field}`;
 </section>
 
 <script>
-	import { ORDER_SUBMIT_ERROR_MESSAGE, reviewPath } from '../lib/checkout';
+	import { ORDER_SUBMIT_ERROR_MESSAGE, completePath, reviewPath } from '../lib/checkout';
 	import { getCartStore } from '../lib/cart-browser';
 	import { clearIdempotencyKey, ensureIdempotencyKey, interpretOrderResponse, orderRequestBody } from '../lib/order-submit';
+	import { alreadyPaidOrderId } from '../lib/checkout-return';
 	import { SHIPPING_FIELDS, loadShipping, submitShipping, validateShipping, type ShippingField } from '../lib/shipping';
 
 	type Control = HTMLInputElement | HTMLSelectElement;
@@ -173,6 +174,13 @@ const inputId = (field: ShippingField) => `shipping-${field}`;
 					clearIdempotencyKey(storage, keyFallback);
 					window.location.assign(reviewPath(outcome.orderId));
 					return; // 移るまでボタンは押せないまま
+				}
+				// 前の注文が別のタブで払い終わっていた（PR #32）：新しい注文は作られていない。完了ページへ
+				const paidId = alreadyPaidOrderId(response.status, body);
+				if (paidId) {
+					clearIdempotencyKey(storage, keyFallback);
+					window.location.assign(completePath(paidId));
+					return;
 				}
 				if (outcome.kind === 'fields') showErrors(outcome.fields);
 				else {

@@ -1,5 +1,6 @@
 /**
  * 注文の保存（POST /api/orders）と表示（GET /api/orders/:id）。
+ * - Cookie の注文が支払い待ちなら、中身・配送先が同じときは使い回し、違うときは閉じてから作る（worker/order-reuse.ts。PR #32）
  * - SQL は prepare().bind() だけ（文字列をつなげない）
  * - ログに出すのは注文ID とエラーの種類だけ（氏名・住所・電話番号・本文は出さない）
  */
@@ -8,6 +9,7 @@ import { createOrderCatalog } from '../src/lib/order-catalog';
 import { parseOrderRequest, type ParsedOrder } from '../src/lib/order-request';
 import { ORDER_COOKIE_NAME, createOrderCookieValue, orderSetCookie, readCookie, verifyOrderCookieValue } from '../src/lib/order-cookie';
 import { clientIp, isSameOrigin, json, notFound, readBodyLimited, sha256Hex } from './http';
+import { decideOrderReuse } from './order-reuse';
 
 /** 本文の上限（16KB） */
 export const ORDER_BODY_MAX_BYTES = 16 * 1024;
@@ -91,7 +93,13 @@ export const createOrder = async (request: Request, env: Env): Promise<Response>
 	const parsed = parseOrderRequest(body, catalog);
 	if (!parsed.ok) return json({ error: 'validation', fields: parsed.fields }, 400);
 
-	// 7. 保存（3 つの表を 1 回の batch で）
+	// 7. Cookie の注文が支払い待ちなら、使い回すか、閉じてから作る（PR #32：古いタブで払われて二重に請求されないように）
+	const cookieOrderId = await verifyOrderCookieValue(env.ORDER_COOKIE_SECRET, readCookie(request.headers.get('Cookie'), ORDER_COOKIE_NAME), nowSeconds());
+	const reuse = await decideOrderReuse(env, cookieOrderId, parsed.order, nowSeconds());
+	if (reuse.kind === 'respond') return reuse.response;
+	if (reuse.kind === 'reuse') return orderCreated(env, reuse.orderId, 200);
+
+	// 8. 保存（3 つの表を 1 回の batch で）
 	const orderId = crypto.randomUUID();
 	try {
 		await insertOrder(env.DB, orderId, parsed.order, idempotencyKey, requestHash, nowSeconds());

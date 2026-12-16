@@ -15,3 +15,6 @@ export const reviewPath = (orderId: string): string => `${CHECKOUT_PATHS.review}
 
 /** 注文を送れなかったとき（400 の欄のエラー以外）に出す文 */
 export const ORDER_SUBMIT_ERROR_MESSAGE = '送信できませんでした。時間をおいてもう一度お試しください';
+
+/** 完了ページの URL（?id=<注文ID>）。別のタブで払い終わっていたときの案内に使う */
+export const completePath = (orderId: string): string => `${CHECKOUT_PATHS.complete}?id=${encodeURIComponent(orderId)}`;
