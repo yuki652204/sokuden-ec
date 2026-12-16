@@ -9,10 +9,11 @@
  */
 import Stripe from 'stripe';
 import { ORDER_COOKIE_NAME, readCookie, verifyOrderCookieValue } from '../src/lib/order-cookie';
-import { buildCheckoutLines, checkoutExpiresAt, checkoutIdempotencyKey, checkoutSessionParams, isReusableSession } from '../src/lib/checkout-session';
+import { buildCheckoutLines, checkoutExpiresAt, checkoutIdempotencyKey, checkoutSessionParams, expireIdempotencyKey, isReusableSession } from '../src/lib/checkout-session';
 import { OUT_OF_STOCK_MESSAGE, isStockShortageError } from '../src/lib/inventory';
 import { clientIp, errorKind, isSameOrigin, json, notFound } from './http';
 import { findShortages, orderPendingGuard, releaseStatements, reserveStatements, singleOrder } from './inventory';
+import { lastClosedSessionId } from './checkout-return-store';
 import { createStripe } from './stripe';
 
 /** Stripe につながらなかったとき・断られたときに画面に出す文 */
@@ -44,7 +45,7 @@ const useSavedSession = async (env: Env, stripe: Stripe, orderId: string, create
 	const savedId = row?.stripe_checkout_session_id ?? null;
 	if (savedId === created.id && created.url) return json({ url: created.url });
 
-	await stripe.checkout.sessions.expire(created.id);
+	await stripe.checkout.sessions.expire(created.id, {}, { idempotencyKey: expireIdempotencyKey(created.id) });
 	console.log(JSON.stringify({ event: 'checkout_session_duplicate_expired', orderId }));
 	if (!row || row.status !== 'pending_payment') return conflict();
 	if (savedId) {
@@ -167,13 +168,15 @@ const openSession = async (
 				return json({ url: previous.url });
 			}
 			// 期限が近いセッションは閉じてから作り直す（古い画面と新しい画面の両方で払えないように）
-			if (previous.status === 'open') await stripe.checkout.sessions.expire(previousId);
+			if (previous.status === 'open') await stripe.checkout.sessions.expire(previousId, {}, { idempotencyKey: expireIdempotencyKey(previousId) });
 		}
 
-		// 7. 新しく作る。同じ分のうちの二度押しは、中身も Idempotency-Key も同じなので Stripe が同じセッションを返す
+		// 7. 新しく作る。同じ分のうちの二度押しは、中身も Idempotency-Key も同じなので Stripe が同じセッションを返す。
+		// ←で戻ってセッション ID を消した注文は、閉じたセッションの最後のものを鍵に入れる（同じ分に押し直しても、閉じたセッションと同じ鍵にしない）
+		const keyPreviousId = previousId ?? (await lastClosedSessionId(env.DB, orderId));
 		const expiresAt = checkoutExpiresAt(now);
 		const params = checkoutSessionParams(checkoutOrder, lines, new URL(request.url).origin, expiresAt, env.ENVIRONMENT);
-		const session = await stripe.checkout.sessions.create(params, { idempotencyKey: checkoutIdempotencyKey(orderId, previousId, expiresAt) });
+		const session = await stripe.checkout.sessions.create(params, { idempotencyKey: checkoutIdempotencyKey(orderId, keyPreviousId, expiresAt) });
 		if (!session.url) throw new Error('checkout_session_without_url');
 
 		// 9. 保存は、保存してあるセッションID が、この要求が読んだ値と同じとき（初めてなら NULL のとき）だけ（IS は NULL どうしも同じとみなす）

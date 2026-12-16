@@ -86,7 +86,7 @@ describe('POST /api/orders/:id/checkout', () => {
 		const [call] = calls;
 		expect(call.method).toBe('POST');
 		expect(call.path).toBe('/v1/checkout/sessions');
-		expect(call.idempotencyKey).toBe(`checkout:v2:${orderId}:${call.body.get('expires_at')}`);
+		expect(call.idempotencyKey).toBe(`checkout:v3:${orderId}:${call.body.get('expires_at')}`);
 		expect(call.authorization).toBe('Bearer sk_test_vitest_dummy');
 		const b = call.body;
 		expect(b.get('mode')).toBe('payment');
@@ -109,7 +109,7 @@ describe('POST /api/orders/:id/checkout', () => {
 		expect(b.get('payment_intent_data[metadata][order_id]')).toBe(orderId);
 		expect(b.get('payment_intent_data[metadata][environment]')).toBe('production');
 		expect(b.get('success_url')).toBe(`${ORIGIN}/checkout/complete/?id=${orderId}&session_id={CHECKOUT_SESSION_ID}`);
-		expect(b.get('cancel_url')).toBe(`${ORIGIN}/checkout/review/?id=${orderId}`);
+		expect(b.get('cancel_url')).toBe(`${ORIGIN}/cart/?canceled=${orderId}`);
 		const expiresAt = Number(b.get('expires_at'));
 		expect(expiresAt - nowSec()).toBeGreaterThan(30 * 60);
 		// 個人情報・自動の税計算は送らない
@@ -148,7 +148,7 @@ describe('POST /api/orders/:id/checkout', () => {
 		const response = await checkout(orderId, { cookie });
 		expect(await response.json()).toEqual({ url: 'https://checkout.stripe.com/c/pay/cs_test_next' });
 		expect(calls.map((c) => `${c.method} ${c.path}`)).toEqual(['GET /v1/checkout/sessions/cs_test_old', 'POST /v1/checkout/sessions/cs_test_old/expire', 'POST /v1/checkout/sessions']);
-		expect(calls[2].idempotencyKey).toBe(`checkout:v2:${orderId}:cs_test_old:${calls[2].body.get('expires_at')}`);
+		expect(calls[2].idempotencyKey).toBe(`checkout:v3:${orderId}:cs_test_old:${calls[2].body.get('expires_at')}`);
 		expect((await orderRow(orderId))?.sid).toBe('cs_test_next');
 	});
 
@@ -169,7 +169,7 @@ describe('POST /api/orders/:id/checkout', () => {
 		const [first, last] = [creates[0], creates.at(-1)!];
 		expect(last.body.get('expires_at')).not.toBe(first.body.get('expires_at'));
 		expect(last.idempotencyKey).not.toBe(first.idempotencyKey);
-		expect(last.idempotencyKey).toBe(`checkout:v2:${orderId}:${last.body.get('expires_at')}`);
+		expect(last.idempotencyKey).toBe(`checkout:v3:${orderId}:${last.body.get('expires_at')}`);
 	});
 
 	it('同じ分のうちの押し直し：送る中身も鍵も同じ', async () => {

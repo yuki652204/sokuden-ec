@@ -6,6 +6,7 @@
  * - POST /api/orders（注文を D1 に保存し、署名つきの Cookie を付ける）
  * - GET・HEAD /api/orders/:id（Cookie の注文だけを返す）
  * - POST /api/orders/:id/checkout（Stripe Checkout のセッションを作り、支払い画面の URL を返す）
+ * - POST /api/orders/:id/checkout/return（支払い画面の「←」で戻ったとき。開いたセッションを閉じ、押さえた在庫を戻す）
  * - GET・HEAD /api/inventory（商品ごとの在庫。画面の目安で、決めるのは「お支払いへ」の batch）
  * - POST /api/stripe/webhook（Stripe の webhook。署名を確かめて、支払いの確定・期限切れ・二重の支払いの返金を行う）
  * - scheduled（1 時間ごと）：作成から 7 日を過ぎた注文の個人情報を消す。期限を過ぎた在庫の予約を戻す。
@@ -16,6 +17,7 @@
  */
 import { errorKind, json, methodNotAllowed, notFound } from './http';
 import { createCheckout } from './checkout';
+import { returnFromCheckout } from './checkout-return';
 import { createOrder, getOrder } from './orders';
 import { listInventory, releaseStaleReservations } from './inventory';
 import { deleteExpiredPii } from './retention';
@@ -25,6 +27,7 @@ import { handleStripeWebhook } from './webhook';
 
 const ORDER_PATH = /^\/api\/orders\/([^/]+)$/;
 const CHECKOUT_PATH = /^\/api\/orders\/([^/]+)\/checkout$/;
+const RETURN_PATH = /^\/api\/orders\/([^/]+)\/checkout\/return$/;
 
 const route = async (request: Request, env: Env): Promise<Response> => {
 	const { pathname } = new URL(request.url);
@@ -54,6 +57,12 @@ const route = async (request: Request, env: Env): Promise<Response> => {
 	if (checkout) {
 		if (method !== 'POST') return methodNotAllowed('POST');
 		return createCheckout(request, env, checkout[1]);
+	}
+
+	const returned = RETURN_PATH.exec(pathname);
+	if (returned) {
+		if (method !== 'POST') return methodNotAllowed('POST');
+		return returnFromCheckout(request, env, returned[1]);
 	}
 
 	const match = ORDER_PATH.exec(pathname);

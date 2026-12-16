@@ -75,9 +75,11 @@ export const isReusableSession = (sessionId: string | null, expiresAt: number | 
  * - 作り直すとき：checkout:v2:<注文ID>:<前のセッションID>:<expires_at>
  * 同じ分のうちの二度押しは、中身もキーも同じなので、Stripe が同じセッションを返す。
  * v2：2 段決済（PR #31）で送る引数（payment_intent_data）が増えたので、前の版のキー（checkout:<注文ID>:…）と分ける。
- * 送る引数を変えるときは、この印を上げる
+ * v3：戻り先（cancel_url）をカート（/cart/?canceled=<注文ID>）に変えた（PR #32）。
+ * 送る引数を変えるときは、この印を上げる。
+ * 前のセッション ID は、注文に記録したもの。←で戻って消したあとは、閉じたセッション（checkout_session_closures）の最後のもの
  */
-export const CHECKOUT_IDEMPOTENCY_VERSION = 'v2';
+export const CHECKOUT_IDEMPOTENCY_VERSION = 'v3';
 
 export const checkoutIdempotencyKey = (orderId: string, previousSessionId: string | null, expiresAt: number): string =>
 	previousSessionId === null
@@ -113,5 +115,9 @@ export const checkoutSessionParams = (
 	payment_intent_data: { capture_method: 'manual', metadata: { order_id: order.id, environment } },
 	// 戻り先には注文ID を付ける（ページは GET /api/orders/:id で状態を見る。Cookie の注文でなければ 404）
 	success_url: `${origin}/checkout/complete/?id=${encodeURIComponent(order.id)}&session_id={CHECKOUT_SESSION_ID}`,
-	cancel_url: `${origin}/checkout/review/?id=${encodeURIComponent(order.id)}`,
+	// ←で戻ったら、カートがセッションを閉じる（POST /api/orders/:id/checkout/return。worker/checkout-return.ts）
+	cancel_url: `${origin}/cart/?canceled=${encodeURIComponent(order.id)}`,
 });
+
+/** セッションを閉じる（expire）の Idempotency-Key（1 つのセッションは 1 回だけ閉じる） */
+export const expireIdempotencyKey = (sessionId: string): string => `expire:${sessionId}`;

@@ -69,6 +69,8 @@ const productJson = productDisplayJson();
 	import { SHORTAGE_STORAGE_KEY, parseShortages, quantityLimit, shortageMessage } from '../lib/inventory';
 	import { applyStockLabel, loadInventory } from '../lib/inventory-browser';
 	import { QUANTITY_MAX } from '../lib/cart';
+	import { completePath } from '../lib/checkout';
+	import { interpretReturnResponse, returnedOrderId, RETURN_QUERY_KEY } from '../lib/checkout-return';
 
 	type ProductInfo = { id: string; model: string; name: string; path: string; image: { src: string; width: number; height: number } };
 	type Row = { item: HTMLLIElement; amount: HTMLElement; remove: HTMLButtonElement; quantity: QuantityFieldControl; stock: HTMLElement };
@@ -229,6 +231,29 @@ const productJson = productDisplayJson();
 		if (alert && shortageText) {
 			const text = shortageText;
 			window.setTimeout(() => (alert.textContent = text), 100);
+		}
+
+		// Stripe の支払い画面の「←」で戻った（?canceled=<注文ID>）：開いたままのセッションを閉じる（PR #32）。
+		// 払い終わっていれば完了ページへ。それ以外（失敗も）はカートのまま。開き直しで二度呼ばないよう、URL から外す
+		const canceledId = returnedOrderId(window.location.search);
+		if (canceledId) {
+			const url = new URL(window.location.href);
+			url.searchParams.delete(RETURN_QUERY_KEY);
+			window.history.replaceState(null, '', url);
+			void (async () => {
+				let status: number | null = null;
+				let body: unknown = null;
+				try {
+					const response = await fetch(`/api/orders/${encodeURIComponent(canceledId)}/checkout/return`, { method: 'POST', headers: { Accept: 'application/json' } });
+					status = response.status;
+					body = await response.json().catch(() => null);
+				} catch {
+					// つながらなかった：カートのまま（在庫は期限か cron で戻る）
+				}
+				const action = interpretReturnResponse(status, body);
+				if (action.kind === 'complete') window.location.assign(completePath(canceledId));
+				else if (action.kind === 'message' && alert && !shortageText) alert.textContent = action.text;
+			})();
 		}
 	}
 </script>

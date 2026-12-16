@@ -11,6 +11,7 @@
 ## 運用
 
 - 本物の返金 API（二重の支払いの返金）は、まだ試していない
+- ←で戻ったときの本物での確認（PR #32。偽物の Stripe だけで確かめた）：プレビューで、注文 →「お支払いへ」→ Stripe の画面の「←」→ カートに戻る。確かめること：①セッションが expired（`stripe checkout sessions retrieve cs_...` の `status`）②D1 の注文が支払い待ちでセッション ID が NULL、`checkout_session_closures` に 1 行、予約が released（`scripts/inventory/find-reservations.sql`）③あとから届く expired の記録が `ignored:old_session`。「expire が失敗したあとに古いタブで払う」は、画面の操作だけでは起こせない（expire の失敗を起こせない）。試すなら、戻る前に古いタブを開いたままにし、D1 だけ書いて expire しない状態を作る必要がある（コードを変えたプレビューか、`stripe checkout sessions expire` を呼ぶ前の画面で払う。本物の cancel が `canceled:duplicate_payment` になるか）。中身を変えたとき（`canceled:order_closed`）も同じ
 - Cloudflare Access のサービストークン `stripe-listen-sokuden` の期限が 1 年。使わない期間は止めるか、期限を短くする
 - HYtec サンドボックスに `stripe trigger` のテスト用データが残っている（害はない）
 - Stripe CLI の設定ファイルに、HYtec サンドボックスの古い行が残っている（害はない）

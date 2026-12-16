@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ORDER_COOKIE_MAX_AGE, createOrderCookieValue, orderSetCookie, readCookie, verifyOrderCookieValue } from '../../src/lib/order-cookie.ts';
 
-const SECRET = 'test-secret-0123456789';
+const SECRET = 'test-order-cookie-secret';
 const ORDER = '0b7e6c2a-1f3d-4c5e-9a8b-7d6c5b4a3f21';
 const OTHER = '9f8e7d6c-5b4a-4321-8fed-cba987654321';
 const NOW = 1_800_000_000;
